@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>草刈り&狩りファクトリー</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 広告で見る気持ちいい積み上げ系ハイパーカジュアル
+   IDEA: 扉をはさんで、北は畑と狩り場、南は工場とお店の箱庭
+   PICTURE: 3Dの箱庭そのものが画面いっぱい
+   COLOUR and TYPE: 草の緑・空色・レンガ、お金の緑、機械の青赤紫 / M PLUS Rounded 1c
+   LAYOUT: 全画面ゲーム、上にお金とカバン、下にヒント */
+html,body{margin:0;height:100%;overflow:hidden;background:#9fd8ef;font-family:"M PLUS Rounded 1c",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#app{position:fixed;inset:0}
+#app canvas{display:block}
+.hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;gap:8px;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.pill{background:#fff;border:3px solid #222;border-radius:99px;padding:3px 14px;font-weight:800;font-size:22px;line-height:1.3;box-shadow:0 3px 0 #222;white-space:nowrap;color:#222}
+.money b{color:#21934a}
+.stage{margin-top:8px;display:inline-block;background:#222d;color:#fff;font-size:13px;padding:4px 12px;border-radius:99px;white-space:nowrap}
+.big{font-size:30px;margin:6px 0 4px;text-align:center}.go{display:block;width:100%;margin-top:16px;font:inherit;font-size:18px;background:#ffd34d;border:3px solid #222;border-radius:16px;padding:12px;cursor:pointer;box-shadow:0 4px 0 #222;color:#222}
+.tip{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#222d;color:#fff;padding:8px 18px;border-radius:99px;font-size:15px;white-space:nowrap;pointer-events:none;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+#joy{position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:#ffffff3a;border:3px solid #ffffffaa;display:none;pointer-events:none}
+#knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:#fff;box-shadow:0 2px 6px #0005}
+.reset{pointer-events:auto;font:inherit;font-size:12px;background:#fffc;border:2px solid #222;border-radius:99px;padding:6px 10px;margin-top:6px;color:#222;cursor:pointer}
+.reset.arm{background:#ff5a4e;color:#fff}
+.listbtn.ach{background:#fff}
+.code{width:100%;min-height:92px;font:13px/1.4 ui-monospace,Menlo,monospace;border:2px solid #222;border-radius:12px;padding:8px;resize:vertical;word-break:break-all;color:#222;background:#fafafa}
+.btn2{font:inherit;font-size:15px;border:3px solid #222;background:#ffd34d;border-radius:12px;min-height:44px;padding:6px 14px;cursor:pointer;box-shadow:0 3px 0 #222;color:#222}
+.btn2.warn{background:#ff5a4e;color:#fff}
+.msg{font-size:13px;margin:6px 0 0;min-height:1.2em}
+#toast{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 96px);transform:translate(-50%,-20px);background:#222;color:#ffd34d;border:3px solid #ffd34d;border-radius:16px;padding:10px 16px;font-size:15px;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;z-index:4;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.bar{height:8px;border-radius:99px;background:#eee;margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;background:#21934a;border-radius:99px}
+.row.got{background:#fffbe6}
+.lap{background:#222;color:#fff;border-radius:14px;padding:10px 14px;margin:10px 0 4px;font-size:15px}.lap b{color:#ffd34d;font-size:20px}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+.right{display:flex;flex-direction:column;align-items:flex-end}
+.listbtn{pointer-events:auto;font:inherit;font-size:15px;background:#ffd34d;border:3px solid #222;border-radius:99px;padding:5px 14px;margin-top:8px;color:#222;cursor:pointer;box-shadow:0 3px 0 #222;min-height:40px}
+.listbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #222}
+#panel{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+#panel.on{display:flex}
+.card{background:#fff;border:3px solid #222;border-radius:20px;width:min(440px,100%);max-height:82vh;overflow:auto;padding:16px 18px;color:#222;box-shadow:0 5px 0 #222}
+.card header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card h2{margin:0;font-size:22px}
+.card h3{font-size:14px;color:#777;margin:16px 0 2px}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:2px solid #f0f0f0;font-size:15px}
+.row small{display:block;color:#888;font-size:12px}
+.chip{font-size:13px;padding:4px 10px;border-radius:99px;white-space:nowrap;flex:none}
+.done{background:#dff3e5;color:#1c7a3c}.now{background:#ffe08a;color:#6b4b00}.lock{background:#eee;color:#888}
+.x{font:inherit;font-size:15px;border:3px solid #222;background:#fff;border-radius:99px;min-width:44px;min-height:40px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="hud"><div><div class="pill money">$<b id="money">0</b></div><div class="stage" id="stage"></div></div><div class="right"><div class="pill" id="bag">🎒 0</div><button class="listbtn" id="listbtn">拡張リスト</button><button class="listbtn ach" id="achbtn">🏆 実績</button><button class="listbtn ach" id="starbtn">★ショップ</button><div style="display:flex;gap:6px"><button class="reset" id="xfer">引き継ぎ</button><button class="reset" id="reset">最初から</button></div></div></div>
+<div id="toast"></div>
+<div id="panel"><div class="card" id="card"></div></div>
+<div class="tip" id="tip">画面をドラッグして移動</div>
+<div id="joy"><div id="knob"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const V=THREE.Vector3, R=Math.random;
+const app=document.getElementById('app');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+app.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fd8ef);scene.fog=new THREE.Fog(0x9fd8ef,45,95);
+const camera=new THREE.PerspectiveCamera(45,1,.1,200);
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+scene.add(new THREE.HemisphereLight(0xffffff,0x5a7a3a,.55));
+const sun=new THREE.DirectionalLight(0xfff4e0,.7);sun.position.set(-10,28,10);sun.target.position.set(0,0,0);scene.add(sun.target);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-36,right:36,top:36,bottom:-36,near:1,far:90});scene.add(sun);
+
+/* ---------- helpers ---------- */
+const matC={};const mat=c=>matC[c]||(matC[c]=new THREE.MeshLambertMaterial({color:c}));
+function bx(w,h,d,c,x=0,y=0,z=0,p=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+function cyl(rt,rb,h,c,x,y,z,p=scene,seg=14){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+function plane(w,d,c,x,z,y=.01,p=scene){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat(c));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;p.add(m);return m}
+const F=s=>`800 ${s}px "M PLUS Rounded 1c", sans-serif`;
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+const redraws=[];
+function tex(w,h,draw,keep=true){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');const t=new THREE.CanvasTexture(c);t.anisotropy=4;const api={t,redraw(){g.clearRect(0,0,w,h);draw(g,w,h);t.needsUpdate=true}};api.redraw();if(keep)redraws.push(api);return api}
+function groundText(text,x,z,w,p=scene){const T=tex(512,128,(g,W,H)=>{g.font=F(70);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ffffffdd';g.fillText(text,W/2,H/2)});
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshBasicMaterial({map:T.t,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,.07,z);p.add(m);return m}
+function sprite(w,h,scale,draw,keep){const T=tex(w,h,draw,keep);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,depthTest:false}));s.scale.set(scale,scale*h/w,1);s.renderOrder=10;return{s,T}}
+function tag(text,scale,bg='#fff',fg='#222'){return sprite(360,96,scale,(c,W,H)=>{rr(c,4,4,W-8,H-8,40);c.fillStyle=bg;c.fill();c.lineWidth=6;c.strokeStyle='#222';c.stroke();c.font=F(40);c.textBaseline='middle';c.textAlign='center';c.fillStyle=fg;c.fillText(text,W/2,H/2+2)})}
+const d2=(p,x,z)=>Math.hypot(p.x-x,p.z-z);
+
+/* ---------- items ---------- */
+const TYPES={grass:{c:0x63c23c,w:.46,h:.3,d:.46},meat:{c:0xe0574f,w:.46,h:.3,d:.46},milk:{c:0xf4f4f4,w:.36,h:.44,d:.36},
+ hay:{c:0xf2c14e,w:.52,h:.36,d:.52},steak:{c:0x8a4a2a,w:.52,h:.22,d:.42},cheese:{c:0xffa928,w:.52,h:.3,d:.52},feast:{c:0xffd23f,w:.6,h:.4,d:.6},apple:{c:0xe0312b,w:.4,h:.4,d:.4},juice:{c:0xff8a1f,w:.36,h:.5,d:.36},cash:{c:0x3fae5a,w:.56,h:.1,d:.32}};
+for(const k in TYPES)TYPES[k].geo=new THREE.BoxGeometry(TYPES[k].w,TYPES[k].h,TYPES[k].d);
+const NAME={grass:'草',meat:'肉',milk:'牛乳',hay:'干し草',steak:'ステーキ',cheese:'チーズ',feast:'ごちそう',apple:'リンゴ',juice:'ジュース'},PRICE={hay:8,steak:18,cheese:35,feast:130,juice:75};
+const hex=c=>'#'+c.toString(16).padStart(6,'0');
+function mk(type){const T=TYPES[type];const m=new THREE.Mesh(T.geo,mat(T.c));m.castShadow=true;m.userData.type=type;scene.add(m);return m}
+class Pile{constructor(type,x,z,cols,max,y0=0){Object.assign(this,{type,x,z,cols,max,y0,count:0,meshes:[]})}
+ slot(i){const T=TYPES[this.type],per=this.cols*this.cols,l=Math.floor(i/per),w=i%per,cx=w%this.cols,cz=Math.floor(w/this.cols);
+  return new V(this.x+(cx-(this.cols-1)/2)*T.w*1.08,this.y0+l*T.h+T.h/2,this.z+(cz-(this.cols-1)/2)*T.d*1.08)}
+ sync(){const n=Math.min(this.count,this.max);while(this.meshes.length<n){const m=mk(this.type);m.position.copy(this.slot(this.meshes.length));this.meshes.push(m)}while(this.meshes.length>n)scene.remove(this.meshes.pop())}
+ add(n=1){this.count+=n;this.sync()}
+ take(){const p=this.slot(Math.max(0,Math.min(this.count,this.max)-1));this.count--;this.sync();return p}
+ top(){return this.slot(Math.min(this.count,this.max-1))}}
+const flyers=[];
+function fly(m,from,toFn,dur,done,h=1.2){m.position.copy(from);flyers.push({m,from:from.clone(),toFn,t:0,dur,done,h})}
+
+/* ---------- save ---------- */
+const KEY='stackFarm3d_v3';
+const S={stage:1,money:0,cash:0,served:0,stars:0,perm:{price:0,speed:0,start:0,worker:0,grow:0,cust:0,magnet:0},stats:{grass:0,meat:0,milk:0,apple:0,served:0,earned:0,feast:0,juice:0,clears:0},ach:[],lv:{orch:0,in4:0,clear:0,hireM:0,hireC:0,in3:0,conv3:0,autoH:0,mow:0,hunt:0,speed:0,conv1:0,conv2:0,hire:0,pen:0,field:0,ranch:0,in1:0,in2:0},paid:{}};
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.lv){S.money=+j.money||0;S.cash=+j.cash||0;S.served=+j.served||0;S.stage=Math.max(1,+j.stage||1);Object.assign(S.lv,j.lv);Object.assign(S.paid,j.paid||{});Object.assign(S.stats,j.stats||{});S.stars=+j.stars||0;Object.assign(S.perm,j.perm||{});if(Array.isArray(j.ach))S.ach=j.ach}}catch(e){}
+const TITLES=[[1,'見習い農家'],[2,'農家'],[3,'ベテラン農家'],[5,'農場長'],[10,'農場王'],[20,'大地主'],[30,'名人'],[50,'伝説の農家'],[75,'神話の農家'],[100,'農場の神']];
+const titleOf=l=>TITLES.filter(t=>l>=t[0]).pop()[1];
+const ROAD=[[2,'高級キッチン（ステーキ+チーズ→ごちそう）'],[3,'果樹園とジュース工房'],[4,'麦わら帽子'],[5,'VIPのお客さん（3倍払い）'],[6,'青い芝刈り機の刃'],[8,'金の刃'],[10,'王冠'],[12,'VIPがもっと来る'],[15,'虹色の服'],[20,'相棒の犬'],[25,'光る足あと'],[30,'金の扉'],[40,'金の機械'],[50,'伝説の称号と金の王冠'],[60,'大きな犬'],[75,'虹のオーラ'],[90,'VIP大行列'],[100,'農場の神（完全制覇）']];
+const has=l=>LAP>=l;
+const gain=(k,n=1)=>{if(k in S.stats)S.stats[k]+=n};
+const THEMES=[{n:'夏の農場',sky:0x9fd8ef,ground:0x9ccf6a,field:0x4f9e33,gA:0x3f9f35,gB:0x58b847,t1:0x2a7a34,t2:0x3d9446},
+ {n:'秋の農場',sky:0xf6d7a7,ground:0xc8b26a,field:0x9a8a3a,gA:0xc98b2b,gB:0xdba63a,t1:0xc2561f,t2:0xe08a2a},
+ {n:'雪の農場',sky:0xcfe3f0,ground:0xeef3f7,field:0xc9d9c4,gA:0x6f9a7a,gB:0x8fb79a,t1:0x2f6a55,t2:0x4a8570},
+ {n:'夜の農場',sky:0x1d2b4a,ground:0x4a6a4a,field:0x2f5a34,gA:0x3f7f45,gB:0x55995a,t1:0x1f4f35,t2:0x2f6a45}];
+const TH=THEMES[(S.stage-1)%THEMES.length],SK=1+.6*(S.stage-1),HIGH=S.stage>=5,HIGH2=S.stage>=9,LAP=Math.floor((S.stage-1)/4)+1,PM=S.perm,PRICEUP=1+.1*PM.price,MOVE=6.5*(1+.03*PM.speed),WSP=1+.05*PM.worker,GROW=1+.05*PM.grow,STAR='★'.repeat(Math.floor((S.stage-1)/4));
+scene.background.set(TH.sky);scene.fog.color.set(TH.sky);
+let noSave=false;
+const save=()=>{if(noSave)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const mowR=()=>1.1+.3*S.lv.mow, dropP=()=>.6+.07*S.lv.mow, dmg=()=>1+S.lv.hunt, atkCD=()=>.5/(1+.15*S.lv.hunt), procT=()=>1.1/(1+.4*S.lv.speed);
+const inW=()=>S.lv.in3?-24:S.lv.in1?-16:-8, inE=()=>S.lv.in4?24:S.lv.in2?16:8, IN_S=18;
+
+/* ---------- world: outside (north, z<0) ---------- */
+const PEN={x0:-23.3,x1:-13.7,z0:-16.3,z1:-5.7},RANCH={x0:13.7,x1:23.3,z0:-16.3,z1:-5.7};
+plane(160,160,TH.ground,0,0,0);
+plane(21.4,11.6,TH.field,0,-10.4,.02);
+plane(10.6,11.6,0xc9a273,-18.5,-11,.02);
+plane(10.6,11.6,0xb8d47a,18.5,-11,.02);
+plane(4,14,0xd9b98a,.5,25,.02);
+groundText('草刈り場',0,-17.2,5);groundText('狩り場',-18.5,-17.6,4.4);groundText('牧場',18.5,-17.6,3.4);
+function fence(A,color){const g=new THREE.Group();scene.add(g);
+ for(let x=A.x0-.7;x<=A.x1+.8;x+=1.2){bx(.15,.7,.15,color,x,.35,A.z0-.7,g);if(Math.abs(x-(A.x0+A.x1)/2)>2)bx(.15,.7,.15,color,x,.35,A.z1+.7,g)}
+ for(let z=A.z0-.7;z<=A.z1+.8;z+=1.2){bx(.15,.7,.15,color,A.x0-.7,.35,z,g);bx(.15,.7,.15,color,A.x1+.7,.35,z,g)}}
+fence(PEN,0x8b5a2b);fence(RANCH,0xf1f1f1);
+[[-26,8],[27.5,8],[24,22],[-10,24],[11,26],[-28,26],[27,3]].forEach(([x,z])=>{cyl(.25,.3,1,0x8b5a2b,x,.5,z);const s=1+R()*.5;const c=new THREE.Mesh(new THREE.ConeGeometry(1.3*s,2.6*s,7),mat(TH.t1));c.position.set(x,1+1.3*s,z);c.castShadow=true;scene.add(c)});
+const lockMat=new THREE.MeshBasicMaterial({color:0x1a2a1a,transparent:true,opacity:.45,depthWrite:false});
+function lockOverlay(rects,label){const g=new THREE.Group();scene.add(g);for(const[x0,x1,z0,z1]of rects){const m=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0),lockMat);m.rotation.x=-Math.PI/2;m.position.set((x0+x1)/2,.055,(z0+z1)/2);g.add(m)}
+ if(label){const[x0,x1,z0,z1]=rects[0];groundText(label,(x0+x1)/2,(z0+z1)/2,4,g)}return g}
+const LOCK={in1:lockOverlay([[-16,-8,0,IN_S]],'工事中'),in2:lockOverlay([[8,16,0,IN_S]],'工事中'),in3:lockOverlay([[-24,-16,0,IN_S]],'工事中'),in4:lockOverlay([[16,24,0,IN_S]],'工事中')};
+const BLOCK={pen:[[-24.6,-12.4,-17.6,-4.4]],ranch:[[12.4,24.6,-17.6,-4.4]],field:[[-10.7,-4.55,-16.2,-4.6],[4.55,10.7,-16.2,-4.6],[-4.55,4.55,-16.2,-11.85]]};
+
+/* ---------- inside (south, z>0) ---------- */
+plane(32,IN_S,0xb9b3a4,0,IN_S/2,.02);const floor3=plane(8,IN_S,0xc9b98f,-20,IN_S/2,.02),floor4=plane(8,IN_S,0xc9b98f,20,IN_S/2,.02);
+const walls=new THREE.Group();scene.add(walls);
+function buildWalls(){while(walls.children.length)walls.remove(walls.children[0]);const W=inW(),E=inE(),C=0xd9b48f,T=0xa8744a;
+ const seg=(x0,x1,z)=>{bx(x1-x0,1.2,.4,C,(x0+x1)/2,.6,z,walls);bx(x1-x0+.1,.15,.5,T,(x0+x1)/2,1.25,z,walls)};
+ const side=x=>{bx(.4,1.2,IN_S,C,x,.6,IN_S/2,walls);bx(.5,.15,IN_S+.1,T,x,1.25,IN_S/2,walls)};
+ seg(-26,-1.6,0);seg(1.6,26,0);side(W);side(E);seg(W,-1.6,IN_S);seg(1.6,E,IN_S)}
+// door
+bx(.4,2.3,.6,0x7a4a2a,-1.75,1.15,0);bx(.4,2.3,.6,0x7a4a2a,1.75,1.15,0);bx(3.9,.3,.6,0x7a4a2a,0,2.35,0);
+const doorL=new THREE.Group(),doorR=new THREE.Group();doorL.position.set(-1.55,0,0);doorR.position.set(1.55,0,0);scene.add(doorL,doorR);
+{const dc=LAP>=30?0xffd23f:0xc98a4b;bx(1.5,1.9,.12,dc,.75,.95,0,doorL);bx(1.5,1.9,.12,dc,-.75,.95,0,doorR)}bx(.1,.3,.2,0xffd34d,1.3,1.1,0,doorL);bx(.1,.3,.2,0xffd34d,-1.3,1.1,0,doorR);
+const sign=tag('ファクトリー',3,'#ffd34d');sign.s.position.set(0,3,0);scene.add(sign.s);
+let doorO=0;
+
+/* ---------- grass ---------- */
+const GX0=-10.15,GZ0=-15.85,GS=.7,GNX=30,GNZ=16,GC=GNX*GNZ;
+const gGeo=new THREE.ConeGeometry(.2,.75,5);gGeo.translate(0,.37,0);
+const grassA=new THREE.InstancedMesh(gGeo,mat(TH.gA),GC),grassB=new THREE.InstancedMesh(gGeo,mat(TH.gB),GC);scene.add(grassA,grassB);
+const gs=new Float32Array(GC).fill(1),gT=new Float32Array(GC),gJ=[];const dmy=new THREE.Object3D();
+const gx=i=>GX0+(i%GNX)*GS, gz=i=>GZ0+Math.floor(i/GNX)*GS;
+const active=i=>S.lv.field||(Math.abs(gx(i))<4.4&&gz(i)>-11.8);
+function setG(i){const j=gJ[i],s=active(i)?Math.max(.001,gs[i])*j[3]:.001;
+ dmy.position.set(gx(i)+j[0],0,gz(i)+j[1]);dmy.rotation.set(0,j[2],0);dmy.scale.set(s,s,s);dmy.updateMatrix();grassA.setMatrixAt(i,dmy.matrix);
+ dmy.position.x+=.3;dmy.position.z+=.25;dmy.scale.set(s*.8,s*.8,s*.8);dmy.updateMatrix();grassB.setMatrixAt(i,dmy.matrix)}
+for(let i=0;i<GC;i++)gJ.push([(R()-.5)*.25,(R()-.5)*.25,R()*6,.85+R()*.4]);
+/* ---------- 未開放エリアをふさぐ森 ---------- */
+function forest(rects){const g=new THREE.Group();scene.add(g);const pts=[];
+ for(const[x0,x1,z0,z1]of rects)for(let x=x0+.7;x<x1-.2;x+=1.45)for(let z=z0+.7;z<z1-.2;z+=1.45)pts.push([x+(R()-.5)*.5,z+(R()-.5)*.5,.85+R()*.5,R()<.5]);
+ const tr=new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.22,.8,6),mat(0x7a4a22),pts.length);
+ const cA=new THREE.InstancedMesh(new THREE.ConeGeometry(.95,2.1,7),mat(TH.t1),pts.length),cB=new THREE.InstancedMesh(new THREE.ConeGeometry(.95,2.1,7),mat(TH.t2),pts.length);
+ cA.castShadow=cB.castShadow=true;let a=0,b=0;
+ pts.forEach(([x,z,s,alt],i)=>{dmy.rotation.set(0,R()*6,0);dmy.scale.set(s,s,s);dmy.position.set(x,.4*s,z);dmy.updateMatrix();tr.setMatrixAt(i,dmy.matrix);
+  dmy.position.y=1.75*s;dmy.updateMatrix();(alt?cA:cB).setMatrixAt(alt?a++:b++,dmy.matrix)});
+ cA.count=a;cB.count=b;g.add(tr,cA,cB);return g}
+const FOREST={};for(const k in BLOCK)FOREST[k]=forest(BLOCK[k]);
+forest([[-30,-10.6,-30,-18.3],[10.6,30,-30,-18.3],[-10.6,10.6,-31,-26.8],[-30,-24.9,-18.3,-.3],[24.9,30,-18.3,-.3]]);// マップの端は森
+FOREST.orch=forest([[-10.6,10.6,-26.8,-18.3]]);
+/* ---------- 果樹園（3周目から） ---------- */
+plane(20.4,8.4,0x7fb95a,0,-22.6,.015);groundText('果樹園',0,-26,4);
+const appleTrees=[];
+for(const x of[-7.5,-2.5,2.5,7.5])for(const z of[-20.4,-24.4]){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cyl(.25,.32,1.4,0x8b5a2b,0,.7,0,g);
+ const can=new THREE.Mesh(new THREE.SphereGeometry(1.25,14,10),mat(0x3f9b3a));can.position.y=2.2;can.castShadow=true;g.add(can);
+ const ap=[];for(let k=0;k<5;k++){const a=new THREE.Mesh(new THREE.SphereGeometry(.17,8,6),mat(0xe0312b));const th=k*1.26+.3;a.position.set(Math.cos(th)*1.05,2+Math.sin(k*2.1)*.5,Math.sin(th)*1.05+.25);g.add(a);ap.push(a)}
+ appleTrees.push({g,can,ap,x,z,n:3,t:0,sh:0,wob:0})}
+let firstApply=true;
+function allGrass(){for(let i=0;i<GC;i++)setG(i);grassA.instanceMatrix.needsUpdate=grassB.instanceMatrix.needsUpdate=true}
+
+/* ---------- people ---------- */
+function person(shirt,skin=0xffd2a6){const g=new THREE.Group();scene.add(g);
+ cyl(.3,.36,.75,shirt,0,.72,0,g);const head=new THREE.Mesh(new THREE.SphereGeometry(.27,16,12),mat(skin));head.position.y=1.35;head.castShadow=true;g.add(head);
+ bx(.06,.08,.04,0x222222,-.1,1.38,.25,g);bx(.06,.08,.04,0x222222,.1,1.38,.25,g);
+ const lL=bx(.16,.36,.16,0x334455,-.13,.18,0,g),lR=bx(.16,.36,.16,0x334455,.13,.18,0,g);
+ const arm=new THREE.Group();arm.position.set(.4,1,0);g.add(arm);bx(.12,.45,.12,skin,0,-.2,0,arm);
+ return{g,lL,lR,arm,walk:0,rot:0,pos:new V()}}
+function walkAnim(p,moving,dt){p.walk+=dt*12;const s=moving?Math.sin(p.walk)*.6:0;p.lL.rotation.x=s;p.lR.rotation.x=-s}
+function turn(p,a,dt){let da=a-p.rot;da=Math.atan2(Math.sin(da),Math.cos(da));p.rot+=da*Math.min(1,dt*12)}
+function stepTo(p,x,z,sp,dt){const dx=x-p.pos.x,dz=z-p.pos.z,d=Math.hypot(dx,dz);if(d<.05)return false;const st=Math.min(d,sp*dt);p.pos.x+=dx/d*st;p.pos.z+=dz/d*st;turn(p,Math.atan2(dx,dz),dt);return true}
+// 扉を通って移動するNPC用
+function nav(p,tx,tz){const pin=p.pos.z>0,tin=tz>0;if(pin===tin)return[tx,tz];const s=pin?1:-1;if(Math.abs(p.pos.x)>.25)return[0,s*1.3];return[0,-s*1.6]}
+function layoutStack(list,p,dt,y){const bxp=p.pos.x-Math.sin(p.rot)*.5,bzp=p.pos.z-Math.cos(p.rot)*.5;
+ list.forEach((m,i)=>{const T=TYPES[m.userData.type],k=1-Math.exp(-dt*Math.max(5,30-i*.5));m.position.x+=(bxp-m.position.x)*k;m.position.z+=(bzp-m.position.z)*k;m.position.y+=(y+T.h/2-m.position.y)*Math.min(1,k*1.6);m.rotation.y=p.rot;y+=T.h});return y}
+
+const P=person(0x2f6fe0);P.pos.set(0,0,1.8);P.rot=Math.PI;
+const pBody=P.g.children[0];if(has(15))pBody.material=pBody.material.clone();
+if(has(50)){cyl(.36,.3,.25,0xffd23f,0,1.68,0,P.g);for(let k=0;k<6;k++){const a=k/6*Math.PI*2;bx(.08,.22,.08,0xffd23f,Math.cos(a)*.3,1.88,Math.sin(a)*.3,P.g)}bx(.12,.12,.06,0xe0312b,0,1.72,.33,P.g)}
+else if(has(10)){cyl(.28,.24,.18,0xffd23f,0,1.65,0,P.g);for(let k=0;k<5;k++){const a=k/5*Math.PI*2;bx(.06,.15,.06,0xffd23f,Math.cos(a)*.24,1.8,Math.sin(a)*.24,P.g)}}
+else if(has(4)){cyl(.5,.5,.04,0xe8c56a,0,1.55,0,P.g);cyl(.24,.27,.22,0xe8c56a,0,1.66,0,P.g);cyl(.275,.275,.05,0xd9534f,0,1.6,0,P.g)}
+let dog=null;if(has(20)){const s=has(60)?1.6:1;dog={g:new THREE.Group(),pos:new V(1,0,2),rot:0,walk:0};scene.add(dog.g);dog.g.scale.setScalar(s);
+ bx(.35,.3,.6,0xc98a4b,0,.35,0,dog.g);bx(.3,.28,.3,0xc98a4b,0,.55,.38,dog.g);bx(.08,.12,.06,0x7a4a22,-.1,.74,.32,dog.g);bx(.08,.12,.06,0x7a4a22,.1,.74,.32,dog.g);bx(.06,.05,.03,0x222222,0,.55,.54,dog.g);bx(.06,.2,.06,0xc98a4b,0,.5,-.33,dog.g);
+ for(const[x,z]of[[-.12,-.2],[.12,-.2],[-.12,.2],[.12,.2]])bx(.08,.2,.08,0xa86c34,x,.1,z,dog.g)}
+let aura=null;if(has(75)){aura=new THREE.Mesh(new THREE.RingGeometry(.7,.95,40),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7,side:THREE.DoubleSide}));aura.rotation.x=-Math.PI/2;scene.add(aura)}
+const trail=[];let trailT=0;
+bx(.08,.08,.75,0xd8d8d8,0,-.42,.32,P.arm);
+const blade=new THREE.Group();scene.add(blade);
+blade.add(new THREE.Mesh(new THREE.CylinderGeometry(1,1,.02,28),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.28})));
+{const bc=has(8)?0xffd23f:has(6)?0x4aa3ff:0xbbbbbb;bx(1.9,.04,.1,bc,0,.02,0,blade);bx(.1,.04,1.9,bc,0,.02,0,blade)}
+const items=[],bills=[];let swing=0,atkT=0,stackTop=1;
+
+/* ---------- animals ---------- */
+const animals=[];
+function buildPig(g){bx(.8,.6,1.1,0xf4a6b8,0,.55,0,g);bx(.5,.45,.4,0xf4a6b8,0,.72,.68,g);bx(.24,.16,.08,0xe57f9b,0,.66,.9,g);
+ bx(.06,.06,.03,0x222222,-.12,.84,.89,g);bx(.06,.06,.03,0x222222,.12,.84,.89,g);bx(.14,.14,.05,0xe892a8,-.17,1,.6,g);bx(.14,.14,.05,0xe892a8,.17,1,.6,g);
+ for(const[x,z]of[[-.25,-.35],[.25,-.35],[-.25,.35],[.25,.35]])bx(.16,.3,.16,0xe892a8,x,.15,z,g)}
+function buildCow(g){bx(1,.8,1.6,0xffffff,0,.9,0,g);bx(.45,.42,.5,0x222222,.2,1.05,-.2,g);bx(.4,.5,.3,0x222222,-.3,.95,.4,g);
+ bx(.6,.55,.5,0xffffff,0,1.2,1,g);bx(.5,.25,.12,0xf3b3b3,0,1.05,1.27,g);bx(.07,.07,.03,0x222222,-.16,1.34,1.26,g);bx(.07,.07,.03,0x222222,.16,1.34,1.26,g);
+ bx(.1,.2,.1,0xe8d9a8,-.22,1.58,.95,g);bx(.1,.2,.1,0xe8d9a8,.22,1.58,.95,g);bx(.3,.15,.3,0xf3b3b3,0,.45,-.2,g);
+ for(const[x,z]of[[-.32,-.55],[.32,-.55],[-.32,.55],[.32,.55]])bx(.2,.5,.2,0xeeeeee,x,.25,z,g)}
+const KIND={pig:{A:PEN,hp:3,drop:'meat',build:buildPig,sp:.9,n:()=>5+2*S.lv.hire,open:()=>S.lv.pen,extra:0},cow:{A:RANCH,hp:5,drop:'milk',build:buildCow,sp:.6,n:()=>4+2*S.lv.hireC,open:()=>S.lv.ranch,extra:1}};
+function spawnAnimal(kind){const K=KIND[kind],A=K.A,g=new THREE.Group();scene.add(g);K.build(g);
+ animals.push({kind,g,pos:new V(A.x0+R()*(A.x1-A.x0),0,A.z0+R()*(A.z1-A.z0)),dir:R()*7,t:0,hp:K.hp,hit:0,pop:0})}
+function hitAnimal(a,d){a.hp-=d;a.hit=.2;if(a.hp<=0){const K=KIND[a.kind],n=1+K.extra+Math.floor(S.lv.hunt/2);const t=K.drop,auto=S.lv.autoH&&S.lv.conv1&&mOpen(MBY[t]);for(let i=0;i<n;i++){if(auto){gain(t);const m=mk(t),gate=PATH_H[a.kind][0];fly(m,new V(a.pos.x+(R()-.5),.6,a.pos.z),()=>new V(gate.x,.3,gate.z),.45+i*.08,()=>{scene.remove(m);onBelt(t,PATH_H[a.kind],()=>onBelt(t,C1[t],()=>MBY[t].inPile.add(1)))})}else spawnDrop(t,a.pos.x,a.pos.z)}scene.remove(a.g);animals.splice(animals.indexOf(a),1)}}
+const spawnT={pig:0,cow:0};
+
+/* ---------- drops ---------- */
+const drops=[];
+function spawnDrop(type,x,z){gain(type);if(drops.length>150){const old=drops.shift();scene.remove(old.m)}const m=mk(type);m.position.set(x,.6,z);drops.push({m,type,v:new V((R()-.5)*3,4+R()*2,(R()-.5)*3),age:0})}
+
+/* ---------- machines (扉の中) ---------- */
+function machine(inT,outT,x,z,color,label){if(LAP>=40)color=0xe6b422;const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const body=bx(2.4,1.6,2.4,color,0,.8,0,g);bx(2.6,.2,2.6,0x333333,0,1.7,0,g);bx(1.1,.6,1.1,0x666666,-.5,2.1,0,g);bx(.3,1.1,.3,0x888888,.7,2.3,-.7,g);
+ bx(.9,.5,.05,0x223344,0,1,1.21,g);bx(.12,.8,1.4,0x444444,-1.25,.6,0,g);bx(.12,.8,1.4,0x444444,1.25,.6,0,g);
+ plane(1.9,1.9,0x8fc3ff,-2.6,0,.03,g);plane(1.9,1.9,0xffe08a,2.6,0,.03,g);
+ const lab=tag(label||`${NAME[inT]} → ${NAME[outT]}`,3);lab.s.position.set(0,3.3,0);g.add(lab.s);
+ return{inT,outT,g,body,t:0,bump:0,x,z,inP:{x:x-2.6,z},outP:{x:x+2.6,z},inPile:new Pile(inT,x-2.6,z,2,24),outPile:new Pile(outT,x+2.6,z,2,24)}}
+const MZ=4.5;
+const MA=machine('grass','hay',0,MZ,0x4f86d9),MB=machine('meat','steak',-10.5,MZ,0xe0663a),MC=machine('milk','cheese',10.5,MZ,0x9b6bd6);
+const MD=machine('steak','feast',-19.8,MZ,0xd4a017,'高級キッチン');
+MD.inPile=new Pile('steak',MD.inP.x,MZ-.58,2,12);MD.inPile2=new Pile('cheese',MD.inP.x,MZ+.58,2,12);
+const MJ=machine('apple','juice',19.8,MZ,0xe0602a,'ジュース工房');
+const MACH=[MA,MB,MC,MD,MJ];const mOpen=M=>M===MA||(M===MB&&S.lv.in1)||(M===MC&&S.lv.in2)||(M===MD&&S.lv.in3)||(M===MJ&&S.lv.in4);
+const MBY={grass:MA,meat:MB,milk:MC,apple:MJ};
+
+/* ---------- shop (扉の中の南側) ---------- */
+const CZ=13.8;
+bx(7.8,1,1.2,0xb5793f,0,.5,CZ);bx(8,.08,1.4,0xd99a5b,0,1.04,CZ);
+const DROP={x:0,z:12};plane(1.9,1.9,0xffffff,DROP.x,DROP.z,.03);
+const shelf={steak:new Pile('steak',-3,CZ,2,16,1.08),hay:new Pile('hay',-1.5,CZ,2,16,1.08),cheese:new Pile('cheese',0,CZ,2,16,1.08),feast:new Pile('feast',1.5,CZ,2,16,1.08),juice:new Pile('juice',3,CZ,2,16,1.08)};
+const CASH={x:5.6,z:13.6};plane(1.9,1.9,0x9fe3b0,CASH.x,CASH.z,.03);
+const cashPile=new Pile('cash',CASH.x,CASH.z,2,60);
+const syncCash=()=>{cashPile.count=Math.ceil(S.cash/5);cashPile.sync()};syncCash();
+const awn=tag('お店',2.2,'#ff5a4e','#fff');awn.s.position.set(0,3,CZ);scene.add(awn.s);
+
+/* ---------- conveyors ---------- */
+const BOX={x:2.8,z:-1.9};
+const G={};['c1a','c1b','c1c','c1e','c2a','c2b','c2c','c2d','c2e','ah','ah2'].forEach(k=>{G[k]=new THREE.Group();scene.add(G[k])});
+bx(1.6,.8,1.6,0x9c6b3c,BOX.x,.4,BOX.z,G.c1a);bx(1.3,.05,1.3,0x5a3a1c,BOX.x,.81,BOX.z,G.c1a);
+const boxLab=tag('素材ボックス',2.6);boxLab.s.position.set(BOX.x,2.1,BOX.z);G.c1a.add(boxLab.s);
+function belt(a,b,grp){const dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz);if(L<.01)return;const m=bx(L+.75,.14,.75,0x3a3f47,(a.x+b.x)/2,.07,(a.z+b.z)/2,grp);m.rotation.y=-Math.atan2(dz,dx);
+ for(let t=.05;t<1;t+=.9/L){const s=bx(.06,.02,.7,0x6b7280,a.x+dx*t,.15,a.z+dz*t,grp);s.rotation.y=m.rotation.y}}
+const pt=(x,z)=>({x,z});
+const C1H=[pt(BOX.x,BOX.z),pt(1,BOX.z),pt(1,2)];
+const C1={grass:[...C1H,pt(MA.inP.x,2),pt(MA.inP.x,MZ)],meat:[...C1H,pt(MB.inP.x,2),pt(MB.inP.x,MZ)],milk:[...C1H,pt(MC.inP.x,2),pt(MC.inP.x,MZ)],apple:[...C1H,pt(MJ.inP.x,2),pt(MJ.inP.x,MZ)]};
+const C2={hay:[pt(MA.outP.x,MZ),pt(MA.outP.x,9),pt(-1.5,9),pt(-1.5,13)],steak:[pt(MB.outP.x,MZ),pt(MB.outP.x,10),pt(-3,10),pt(-3,13)],cheese:[pt(MC.outP.x,MZ),pt(MC.outP.x,10),pt(0,10),pt(0,13)],feast:[pt(MD.outP.x,MZ),pt(MD.outP.x,10.9),pt(1.5,10.9),pt(1.5,13)],juice:[pt(MJ.outP.x,MZ),pt(MJ.outP.x,11.8),pt(3,11.8),pt(3,13)]};
+const PATH_H={pig:[pt(-18.5,-5.2),pt(-18.5,-3.4),pt(BOX.x,-3.4),pt(BOX.x,-2.6)],cow:[pt(18.5,-5.2),pt(18.5,-3.4),pt(BOX.x,-3.4),pt(BOX.x,-2.6)]};
+const drawPath=(p,g)=>{for(let i=0;i<p.length-1;i++)belt(p[i],p[i+1],g)};
+drawPath(C1.grass,G.c1a);drawPath(C1.meat,G.c1b);drawPath(C1.milk,G.c1c);drawPath(C2.hay,G.c2a);drawPath(C2.steak,G.c2b);drawPath(C2.cheese,G.c2c);drawPath(C2.feast,G.c2d);drawPath(C1.apple,G.c1e);drawPath(C2.juice,G.c2e);drawPath(PATH_H.pig,G.ah);drawPath(PATH_H.cow,G.ah2);
+const beltItems=[];
+function onBelt(type,path,done){const m=mk(type);const L=[0];for(let i=1;i<path.length;i++)L.push(L[i-1]+Math.hypot(path[i].x-path[i-1].x,path[i].z-path[i-1].z));
+ m.position.set(path[0].x,.3,path[0].z);beltItems.push({m,path,L,d:0,done})}
+function toBox(m){const t=m.userData.type,M=MBY[t];fly(m,m.position,()=>new V(BOX.x,.9,BOX.z),.25,()=>{scene.remove(m);onBelt(t,C1[t],()=>M.inPile.add(1))})}
+let feedT=0,f3T=0;
+
+/* ---------- pads ---------- */
+const PADS=[
+ {k:'pen',n:'狩り場を開く',b:60,m:1,max:1,unlock:1,area:'外',req:'最初から'},
+ {k:'in1',n:'加工場を\n広げる',b:120,m:1,max:1,unlock:1,area:'中',need:()=>S.lv.pen,req:'「狩り場を開く」の後'},
+ {k:'field',n:'草刈り場を\n広げる',b:150,m:1,max:1,unlock:1,area:'外',need:()=>S.lv.in1,req:'「加工場を広げる」の後'},
+ {k:'ranch',n:'牧場を開く',b:500,m:1,max:1,unlock:1,area:'外',need:()=>S.lv.field,req:'「草刈り場を広げる」の後'},
+ {k:'in2',n:'加工場を\nさらに広げる',b:450,m:1,max:1,unlock:1,area:'中',need:()=>S.lv.ranch,req:'「牧場を開く」の後'},
+ {k:'in3',n:'高級キッチンを\n作る',b:1500,m:1,max:1,unlock:1,area:'中',need:()=>HIGH&&S.lv.in2,req:'ステージ5（季節が一周）から',d:'ステーキ+チーズ → ごちそう（高く売れる）'},
+ {k:'orch',n:'果樹園を開く',b:3000,m:1,max:1,unlock:1,area:'外',need:()=>HIGH2&&S.lv.in3,req:'ステージ9（季節が2周）から',d:'リンゴの木をゆらしてリンゴを集める'},
+ {k:'in4',n:'ジュース工房を\n作る',b:3500,m:1,max:1,unlock:1,area:'中',need:()=>S.lv.orch,req:'「果樹園を開く」の後',d:'リンゴ → ジュース'},
+ {k:'clear',n:'ステージ\nクリア',b:3000,m:1,max:1,unlock:1,area:'clear',need:()=>HIGH2?S.lv.in4:HIGH?S.lv.in3:S.lv.in2,req:HIGH2?'「ジュース工房を作る」の後':HIGH?'「高級キッチンを作る」の後':'「加工場をさらに広げる」の後',d:'お金で次のステージへ進む'},
+ {k:'mow',n:'草刈りパワー',b:30,m:1.8,max:6,req:'最初から',d:'刈る範囲と素材の出やすさアップ'},
+ {k:'speed',n:'加工スピード',b:50,m:1.9,max:6,req:'最初から',d:'機械の加工が速くなる'},
+ {k:'hunt',n:'狩りパワー',b:60,m:1.8,max:6,need:()=>S.lv.pen,req:'「狩り場を開く」の後',d:'攻撃力と落とす素材アップ'},
+ {k:'hire',n:'狩人を雇う',b:180,m:2,max:3,need:()=>S.lv.in1,req:'「加工場を広げる」の後',d:'ブタを狩って運んでくれる'},
+ {k:'hireM',n:'草刈り係を\n雇う',b:150,m:2,max:3,need:()=>S.lv.in1,req:'「加工場を広げる」の後',d:'草を刈って運んでくれる'},
+ {k:'hireC',n:'牧場係を\n雇う',b:300,m:2,max:3,need:()=>S.lv.in2,req:'「加工場をさらに広げる」の後',d:'ウシから牛乳を取って運んでくれる'},
+ {k:'conv1',n:'コンベア\n素材→加工',b:200,m:1,max:1,need:()=>S.lv.in1,req:'「加工場を広げる」の後',d:'扉の外に素材ボックス、機械まで自動で運ぶ'},
+ {k:'autoH',n:'自動運搬\n狩り場→ボックス',b:250,m:1,max:1,need:()=>S.lv.conv1,req:'「コンベア 素材→加工」の後',d:'狩った素材が自動で素材ボックスへ'},
+ {k:'conv2',n:'コンベア\n加工→お店',b:300,m:1,max:1,need:()=>S.lv.in1,req:'「加工場を広げる」の後',d:'できた商品を自動でお店へ'},
+ {k:'conv3',n:'高級キッチン\nスピード',b:900,m:1.9,max:5,need:()=>S.lv.in3,req:'「高級キッチンを作る」の後',d:'ごちそうを作る速さアップ'}];
+const pcost=p=>Math.ceil(p.b*p.m**S.lv[p.k]*(p.k==='clear'?1+1.2*(S.stage-1):SK));
+const padOn=p=>!!((!p.need||p.need())&&S.lv[p.k]<p.max);
+PADS.forEach(p=>{p.x=p.z=999;p.g=new THREE.Group();scene.add(p.g);bx(2,.1,2,p.area==='clear'?0xe0322a:p.unlock?0xffb000:0x222222,0,.05,0,p.g);
+ p.T=tex(256,256,(c,W,H)=>{rr(c,6,6,W-12,H-12,28);c.fillStyle=p.unlock?'#fff1b8':'#fff8e0';c.fill();c.textAlign='center';c.textBaseline='middle';c.fillStyle='#222';
+  const L=p.n.split('\n');c.font=F(L.length>1?29:34);L.forEach((s,j)=>c.fillText(s,W/2,52+j*36-(L.length-1)*10));
+  c.font=F(58);c.fillStyle='#21934a';c.fillText('$'+(pcost(p)-(S.paid[p.k]||0)),W/2,150);
+  c.font=F(28);c.fillStyle='#555';if(p.unlock)c.fillText(p.area==='clear'?'次のステージへ':p.area==='中'?'扉の中を拡張':'扉の外を拡張',W/2,212);else if(p.max>1)c.fillText('Lv '+S.lv[p.k]+' → '+(S.lv[p.k]+1),W/2,212)});
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(1.86,1.86),new THREE.MeshBasicMaterial({map:p.T.t}));m.rotation.x=-Math.PI/2;m.position.set(0,.11,0);p.g.add(m)});
+// パネルはすべて扉の中。空いている場所に順に並べる
+const SLOTS0=[[-5.5,8.2],[5.5,8.2],[-5.5,12.8],[-5.5,16.3],[5.5,16.3]],SLOTSW=[[-10.2,8.2],[-14,8.2],[-10.2,12.8],[-14,12.8],[-10.2,16.3],[-14,16.3]],SLOTSE=[[10.2,7.9],[10.2,14.6],[14,14.6]],SLOTSW2=[[-21.5,8.2],[-21.5,12.8],[-21.5,16.3]],SLOTSE2=[[19.6,8.2],[19.6,14.6]];
+function placePads(){const sl=[...SLOTS0,...(S.lv.in1?SLOTSW:[]),...(S.lv.in2?SLOTSE:[]),...(S.lv.in3?SLOTSW2:[]),...(S.lv.in4?SLOTSE2:[])];let i=0;
+ const vis=PADS.filter(padOn).sort((a,b)=>(b.unlock||0)-(a.unlock||0));
+ PADS.forEach(p=>{p.g.visible=false;p.x=p.z=999});
+ for(const p of vis){if(i>=sl.length)break;const[x,z]=sl[i++];p.x=x;p.z=z;p.g.position.set(x,0,z);p.g.visible=true;p.T.redraw()}}
+
+/* ---------- hunters ---------- */
+const ROLES={hunt:{lv:'hire',shirt:0xe8902f,prey:'pig',item:'meat',start:[-12,-3.5]},milk:{lv:'hireC',shirt:0x3a8fd8,prey:'cow',item:'milk',start:[12,-3.5]},mow:{lv:'hireM',shirt:0x4fae3a,item:'grass',start:[0,-3.5]}};
+const hunters=[];// 雇った係すべて
+function syncHunters(){for(const r in ROLES){const RO=ROLES[r];while(hunters.filter(w=>w.role===r).length<S.lv[RO.lv]){const h=person(RO.shirt);
+ if(RO.prey)bx(.08,.08,.75,0xd8d8d8,0,-.42,.32,h.arm);else bx(.06,.6,.06,0x8b5a2b,0,-.5,.25,h.arm);
+ h.role=r;h.pos.set(RO.start[0]+(R()-.5)*2,0,RO.start[1]);h.carry=[];h.st='hunt';h.atk=0;h.sw=0;h.unl=0;h.cell=-1;hunters.push(h)}}}
+function mowAt(px,pz,r){let cut=false;const x0=Math.max(0,Math.floor((px-r-GX0)/GS)),x1=Math.min(GNX-1,Math.ceil((px+r-GX0)/GS)),z0=Math.max(0,Math.floor((pz-r-GZ0)/GS)),z1=Math.min(GNZ-1,Math.ceil((pz+r-GZ0)/GS));
+ for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const i=z*GNX+x;if(gs[i]<1||!active(i))continue;const wx=gx(i),wz=gz(i);if(Math.hypot(wx-px,wz-pz)>r)continue;gs[i]=0;gT[i]=(4+R()*3)/GROW;setG(i);cut=true;if(R()<dropP())spawnDrop('grass',wx,wz)}
+ if(cut)grassA.instanceMatrix.needsUpdate=grassB.instanceMatrix.needsUpdate=true;return cut}
+
+/* ---------- 拡張リスト ---------- */
+const panel=document.getElementById('panel'),card=document.getElementById('card');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function chip(p){const lv=S.lv[p.k];if(lv>=p.max)return `<span class="chip done">${p.max>1?'MAX':'完了'}</span>`;
+ if(!p.need||p.need())return `<span class="chip now">${p.max>1?`Lv${lv}/${p.max}・`:''}$${pcost(p)-(S.paid[p.k]||0)}</span>`;
+ return `<span class="chip lock">🔒 ${esc(p.req)}</span>`}
+function openList(){const grp=[['ステージ',['clear']],['扉の外のエリア',['pen','field','ranch','orch']],['扉の中のエリア',['in1','in2','in3','in4']],['強化',['mow','speed','hunt','hire','hireM','hireC','conv1','autoH','conv2','conv3']]];
+ card.innerHTML=`<header><h2>拡張リスト</h2><button class="x" id="xbtn" aria-label="閉じる">✕</button></header>`+grp.map(([h,ks])=>`<h3>${h}</h3>`+ks.map(k=>{const p=PADS.find(q=>q.k===k);
+  return `<div class="row"><div>${esc(p.n.replace('\n',' '))}<small>${esc(p.d||(p.area==='中'?'扉の中を広げる':'扉の外の新しいエリア'))}</small></div>${chip(p)}</div>`}).join('')).join('')+
+  `<p style="font-size:13px;color:#777;margin:12px 0 0">買えるものは扉の中の床パネルに出てきます</p>`;
+ panel.classList.add('on');document.getElementById('xbtn').onclick=()=>panel.classList.remove('on')}
+document.getElementById('listbtn').addEventListener('click',openList);
+/* ---------- 実績 ---------- */
+const ACH=[];const AD={grass:g=>`草を${g}個集める`,meat:g=>`肉を${g}個集める`,milk:g=>`牛乳を${g}本集める`,apple:g=>`リンゴを${g}個集める`,served:g=>`${g}人に接客する`,earned:g=>`合計 $${g.toLocaleString('ja-JP')} 稼ぐ`,feast:g=>`ごちそうを${g}個売る`,juice:g=>`ジュースを${g}本売る`,clears:g=>`ステージを${g}回クリア`,laps:g=>`季節を${g}周する`};
+[['grass',50,'草刈りビギナー'],['grass',500,'草刈り名人'],['grass',3000,'草原の王'],['meat',30,'狩りデビュー'],['meat',300,'ハンター'],['meat',2000,'伝説の狩人'],
+ ['milk',30,'乳しぼり見習い'],['milk',300,'牧場主'],['apple',50,'リンゴ拾い'],['apple',500,'リンゴ農家'],
+ ['served',10,'開店しました'],['served',100,'人気店'],['served',1000,'行列のできる店'],['served',5000,'伝説の店'],
+ ['earned',1000,'おこづかい'],['earned',50000,'小金持ち'],['earned',1000000,'大富豪'],['earned',1e8,'億万長者'],['earned',1e10,'農場財閥'],['feast',10,'シェフ'],['feast',100,'三ツ星シェフ'],['juice',50,'ジュース屋さん'],
+ ['served',20000,'全国チェーン'],['clears',1,'はじめてのクリア'],['clears',50,'クリア職人'],['clears',200,'クリアの鬼'],['laps',1,'季節を1周'],['laps',2,'季節を2周'],['laps',3,'季節を3周'],['laps',5,'季節マスター'],['laps',10,'10周の旅人'],['laps',20,'20周の農場王'],['laps',30,'30周の名人'],['laps',50,'50周の伝説'],['laps',75,'75周の神話'],['laps',100,'100周 完全制覇']].forEach(([st,g,n])=>ACH.push({id:st+g,st,g,n}));
+const stv=k=>k==='laps'?Math.floor(S.stats.clears/4):S.stats[k]||0;
+const toast=document.getElementById('toast');let toastT=0;const toastQ=[];
+function showToast(){if(!toastQ.length)return;toast.textContent=toastQ.shift();toast.classList.add('on');toastT=2.6}
+function checkAch(){for(const a of ACH)if(!S.ach.includes(a.id)&&stv(a.st)>=a.g){S.ach.push(a.id);toastQ.push(`🏆 実績解除：${a.n}`)}}
+function openAch(){const got=ACH.filter(a=>S.ach.includes(a.id)).length;
+ card.innerHTML=`<header><h2>🏆 実績</h2><button class="x" id="xbtn" aria-label="閉じる">✕</button></header>
+  <div class="lap">いま <b>${LAP}周目</b>・ステージ${S.stage}（${esc(TH.n)}）<br>称号「${titleOf(LAP)}」<br><span style="font-size:13px;opacity:.8">クリア ${S.stats.clears}回 ・ 実績 ${got}/${ACH.length} ・ ★${S.stars}</span></div><h3>周回ごほうび</h3>`+ROAD.map(([l,t])=>`<div class="row${has(l)?' got':''}"><div>${l}周目：${esc(t)}</div><span class="chip ${has(l)?'done':'lock'}">${has(l)?'解放済み':'🔒'}</span></div>`).join('')+`<h3>実績</h3>`+
+  ACH.map(a=>{const v=stv(a.st),ok=S.ach.includes(a.id),pc=Math.min(100,v/a.g*100);
+   return `<div class="row${ok?' got':''}"><div style="flex:1">${ok?'🏆 ':''}${esc(a.n)}<small>${esc(AD[a.st](a.g))}</small>${ok?'':`<div class="bar"><i style="width:${pc.toFixed(1)}%"></i></div>`}</div><span class="chip ${ok?'done':'lock'}">${ok?'達成':Math.floor(v).toLocaleString('ja-JP')+' / '+a.g.toLocaleString('ja-JP')}</span></div>`}).join('');
+ panel.classList.add('on');document.getElementById('xbtn').onclick=()=>panel.classList.remove('on')}
+document.getElementById('achbtn').addEventListener('click',openAch);
+/* ---------- ★ショップ（ステージをまたいで残る強化） ---------- */
+const PERMS=[{k:'price',n:'売値アップ',d:l=>`売値 +${l*10}%`,max:100,c:l=>1+l},{k:'start',n:'スタート資金',d:l=>`ステージ開始時に $${50*l}×ステージ倍率`,max:60,c:l=>1+l},
+ {k:'speed',n:'移動スピード',d:l=>`+${l*3}%`,max:30,c:l=>2+l*2},{k:'worker',n:'係のやる気',d:l=>`係の速さ +${l*5}%`,max:30,c:l=>3+l*2},
+ {k:'grow',n:'豊作',d:l=>`草・動物・リンゴの回復 +${l*5}%`,max:30,c:l=>2+l*2},{k:'cust',n:'評判',d:l=>`お客さんの来る速さ +${l*5}%`,max:40,c:l=>2+l*2},{k:'magnet',n:'ひろう範囲',d:l=>`拾える距離 +${(l*.15).toFixed(2)}`,max:10,c:l=>3+l*3}];
+function openShop(){card.innerHTML=`<header><h2>★ショップ</h2><button class="x" id="xbtn" aria-label="閉じる">✕</button></header>
+ <div class="lap">持っている★ <b>${S.stars}</b><br><span style="font-size:13px;opacity:.8">ステージをクリアすると「周回数」ぶんの★がもらえます。ここでの強化はずっと残ります（次のステージから反映）</span></div>`+
+ PERMS.map(p=>{const l=PM[p.k],mx=l>=p.max,c=p.c(l);return `<div class="row"><div style="flex:1">${p.n} <small>Lv${l}/${p.max} ・ いま ${esc(p.d(l))}</small></div>${mx?'<span class="chip done">MAX</span>':`<button class="x" style="min-width:84px;${S.stars>=c?'background:#ffd34d':'opacity:.5'}" data-k="${p.k}">★${c}</button>`}</div>`}).join('');
+ panel.classList.add('on');document.getElementById('xbtn').onclick=()=>panel.classList.remove('on');
+ card.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const p=PERMS.find(q=>q.k===b.dataset.k),c=p.c(PM[p.k]);if(S.stars<c||PM[p.k]>=p.max)return;S.stars-=c;PM[p.k]++;save();openShop()})}
+document.getElementById('starbtn').addEventListener('click',openShop);
+panel.addEventListener('click',e=>{if(e.target===panel&&!S.lv.clear)panel.classList.remove('on')});
+function stageClear(){const gainStar=LAP;card.innerHTML=`<p class="big">🎉 ステージ${S.stage} クリア！</p><p style="text-align:center;margin:4px 0;font-size:18px">★ +${gainStar}（★ショップで使えます）</p><p style="text-align:center;margin:0;color:#555">お客さん ${S.served}人に販売しました</p>
+ <p style="text-align:center;font-size:14px;color:#555;margin:14px 0 0">次は「${THEMES[S.stage%THEMES.length].n}」。売値も値段も上がります${S.stage===4?'<br><b>季節が一周！ 新要素「高級キッチン」が登場</b>':''}${S.stage===8?'<br><b>季節が2周！ 新エリア「果樹園」が登場</b>':''}${(()=>{const nl=Math.floor(S.stage/4)+1,r=S.stage%4===0?ROAD.filter(x=>x[0]===nl):[];return r.length?'<br><b>'+nl+'周目のごほうび：'+r.map(x=>x[1]).join('、')+'</b>':''})()}</p><button class="go" id="next">ステージ${S.stage+1}へ</button>`;
+ panel.classList.add('on');document.getElementById('next').onclick=()=>{S.stars+=gainStar;S.stage++;S.money=Math.round(50*PM.start*(1+.6*(S.stage-1)));S.cash=0;S.served=0;for(const k in S.lv)S.lv[k]=0;for(const k in S.paid)delete S.paid[k];save();renderer.setAnimationLoop(null);location.reload()}}
+if(S.lv.clear)setTimeout(stageClear,300);
+
+function applyLv(){G.c1a.visible=!!S.lv.conv1;G.c1b.visible=!!S.lv.conv1;G.c1c.visible=!!(S.lv.conv1&&S.lv.in2);
+ G.c2a.visible=!!S.lv.conv2;G.c2d.visible=!!(S.lv.conv2&&S.lv.in3);MD.g.visible=!!S.lv.in3;floor3.visible=HIGH;MJ.g.visible=!!S.lv.in4;floor4.visible=HIGH2;G.c1e.visible=!!(S.lv.conv1&&S.lv.in4);G.c2e.visible=!!(S.lv.conv2&&S.lv.in4);for(const t of appleTrees)t.g.visible=HIGH2;G.c2b.visible=!!(S.lv.conv2&&S.lv.in1);G.c2c.visible=!!(S.lv.conv2&&S.lv.in2);
+ G.ah.visible=!!(S.lv.autoH&&S.lv.pen);G.ah2.visible=!!(S.lv.autoH&&S.lv.ranch);
+ for(const k in FOREST)if(S.lv[k]&&FOREST[k].visible){if(firstApply)FOREST[k].visible=false;else FOREST[k].userData.sink=true}firstApply=false;
+ MB.g.visible=!!S.lv.in1;MC.g.visible=!!S.lv.in2;for(const k in LOCK)LOCK[k].visible=!S.lv[k]&&(k!=='in3'||HIGH)&&(k!=='in4'||HIGH2);
+ placePads();if(panel.classList.contains('on')&&!S.lv.clear)openList();syncHunters();allGrass();buildWalls()}
+applyLv();
+
+/* ---------- customers (南から来る) ---------- */
+const QZ=15.3,custs=[];let custT=.2;
+const SHIRTS=[0xff7aa2,0x7a5cff,0x22b8a0,0xffb02e,0x5a8dee,0xe0523f];
+function spawnCust(){const vip=has(5)&&R()<(has(90)?.35:has(12)?.2:.1);const c=person(vip?0xffd23f:SHIRTS[R()*SHIRTS.length|0]);c.vip=vip;if(vip){const cr=bx(.4,.18,.4,0xffd23f,0,1.68,0,c.g)}c.pos.set(0,0,34);c.rot=Math.PI;
+ const menu=['hay'];if(S.lv.in1)menu.push('steak');if(S.lv.in2)menu.push('cheese');if(S.lv.in3)menu.push('feast','feast');if(S.lv.in4)menu.push('juice','juice');
+ c.want=menu[R()*menu.length|0];c.n=c.want==='feast'||c.want==='juice'?1+(R()*2|0):1+(R()*3|0)+(S.served>12&&R()<.4?2:0);c.got=0;c.st='q';c.serve=0;c.leg=0;
+ c.b=sprite(200,100,1.6,(g,W,H)=>{rr(g,4,4,W-8,H-8,30);g.fillStyle='#fff';g.fill();g.lineWidth=6;g.strokeStyle='#222';g.stroke();g.fillStyle=hex(TYPES[c.want].c);rr(g,24,26,48,48,10);g.fill();g.stroke();
+  g.font=F(46);g.fillStyle='#222';g.textBaseline='middle';g.textAlign='left';g.fillText('×'+(c.n-c.got),86,H/2+3)},false);
+ c.b.s.position.y=2.25;c.g.add(c.b.s);custs.push(c)}
+
+/* ---------- money on back ---------- */
+function syncBills(src){const n=Math.min(60,Math.ceil(S.money/5));while(bills.length<n){const m=mk('cash');m.position.copy(src||P.pos);bills.push(m)}while(bills.length>n)scene.remove(bills.pop())}
+syncBills(new V(0,1,1.8));
+
+/* ---------- input ---------- */
+const joy=document.getElementById('joy'),knob=document.getElementById('knob');let jo=null,jv={x:0,y:0};
+const cvs=renderer.domElement;
+cvs.addEventListener('pointerdown',e=>{jo={x:e.clientX,y:e.clientY,id:e.pointerId};jv={x:0,y:0};joy.style.display='block';joy.style.left=e.clientX+'px';joy.style.top=e.clientY+'px';knob.style.transform='';try{cvs.setPointerCapture(e.pointerId)}catch(_){}});
+cvs.addEventListener('pointermove',e=>{if(!jo||e.pointerId!==jo.id)return;let dx=e.clientX-jo.x,dy=e.clientY-jo.y;const l=Math.hypot(dx,dy);if(l>50){dx*=50/l;dy*=50/l}jv={x:dx/50,y:dy/50};knob.style.transform=`translate(${dx}px,${dy}px)`});
+const endJ=()=>{jo=null;jv={x:0,y:0};joy.style.display='none'};cvs.addEventListener('pointerup',endJ);cvs.addEventListener('pointercancel',endJ);
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
+
+/* ---------- HUD ---------- */
+const $m=document.getElementById('money'),$b=document.getElementById('bag'),$t=document.getElementById('tip');
+function tipText(){const ty=items.map(m=>m.userData.type),has=t=>ty.includes(t);
+ if(!S.money&&!ty.length&&!S.served&&!MA.inPile.count&&!MA.outPile.count)return '扉の外の草むらで草刈り！';
+ if(has('hay')||has('steak')||has('cheese')||has('feast')||has('juice'))return S.lv.in3&&(has('steak')||has('cheese'))?'お店の白い床か、高級キッチンの青い床へ':'商品をお店の白い床へ運ぼう';
+ if(has('meat')&&!S.lv.in1)return '肉は「加工場を広げる」で加工できる';
+ if(has('grass')||has('meat')||has('milk')||has('apple'))return S.lv.conv1?'素材ボックスか、扉の中の機械の青い床へ':'扉の中の機械の青い床へ運ぼう';
+ if(MACH.some(M=>M.outPile.count))return '機械の黄色い床で商品を受け取ろう';
+ if(S.cash>0)return '緑の床のお金を拾おう';
+ if((HIGH2?S.lv.in4:HIGH?S.lv.in3:S.lv.in2)&&!S.lv.clear)return `赤いパネル「ステージクリア」を目指そう`;
+ const nx=PADS.find(p=>p.unlock&&padOn(p));if(nx&&S.money>=pcost(nx)*.5)return `扉の中のオレンジのパネル「${nx.n.replace('\n','')}」へ`;
+ if(S.money>=30)return '床のパネルに乗ってアップグレード';
+ return '草を刈って干し草を売ろう'}
+let hudT=0,saveT=0,xT=0,payT=0;
+document.getElementById('stage').textContent=`${LAP}周目・ステージ${S.stage}・${titleOf(LAP)}`;
+function hud(){$m.textContent=Math.floor(S.money).toLocaleString('ja-JP');$b.textContent=`🎒 ${items.length}`;$t.textContent=tipText()}
+
+/* ---------- transfers ---------- */
+function popTop(pred){for(let i=items.length-1;i>=0;i--)if(pred(items[i].userData.type))return items.splice(i,1)[0];return null}
+function transfer(){
+ for(const M of MACH){if(!mOpen(M))continue;
+  if(d2(P.pos,M.inP.x,M.inP.z)<1.3){const m=popTop(t=>t===M.inT||(M.inPile2&&t===M.inPile2.type));if(m){const pl=m.userData.type===M.inT?M.inPile:M.inPile2;fly(m,m.position,()=>pl.top(),.25,()=>{scene.remove(m);pl.add(1)})}return}
+  if(d2(P.pos,M.outP.x,M.outP.z)<1.3){if(M.outPile.count>0){const p=M.outPile.take();const m=mk(M.outT);m.position.copy(p);items.push(m)}return}}
+ if(S.lv.conv1&&d2(P.pos,BOX.x,BOX.z)<1.7){const m=popTop(t=>t in MBY&&mOpen(MBY[t]));if(m)toBox(m);return}
+ if(d2(P.pos,DROP.x,DROP.z)<1.4){const m=popTop(t=>t in shelf);if(m){const pl=shelf[m.userData.type];fly(m,m.position,()=>pl.top(),.25,()=>{scene.remove(m);pl.add(1)})}return}
+ if(d2(P.pos,CASH.x,CASH.z)<1.4&&S.cash>0){const take=Math.min(S.cash,Math.max(5,Math.ceil(S.cash/14)));const src=cashPile.top();S.cash-=take;S.money+=take;syncCash();syncBills(src)}}
+let stepOff=false;
+let dwell=0,dwellK=null;
+const onPad=p=>p.g.visible&&Math.abs(P.pos.x-p.x)<=.85&&Math.abs(P.pos.z-p.z)<=.85;
+function payPads(){if(stepOff){if(!PADS.some(onPad))stepOff=false;return}
+ for(const p of PADS){if(!onPad(p))continue;if(dwellK!==p.k){dwellK=p.k;dwell=0}dwell+=.035;if(dwell<.45)return;// 少し立ち止まったら支払い開始
+  if(S.lv[p.k]>=p.max||S.money<=0)return;
+ const c=pcost(p),paid=S.paid[p.k]||0,pay=Math.min(Math.max(1,Math.ceil(c/25)),c-paid,Math.floor(S.money));if(pay<=0)return;
+ S.money-=pay;S.paid[p.k]=paid+pay;const m=mk('cash');fly(m,new V(P.pos.x,stackTop,P.pos.z),()=>new V(p.x,.2,p.z),.25);syncBills();
+ if(S.paid[p.k]>=c){S.lv[p.k]++;S.paid[p.k]=0;stepOff=true;dwellK=null;if(p.k==='clear')gain('clears');applyLv();save();if(p.k==='clear')stageClear()}else p.T.redraw();return}
+ dwellK=null}
+
+/* ---------- loop ---------- */
+const camOff=new V(),camLook=new V(0,0,.8);camera.position.set(0,21,16.8);
+let last=performance.now();
+function update(dt){
+ // player move
+ let mx=jv.x+((keys.d||keys.arrowright)?1:0)-((keys.a||keys.arrowleft)?1:0),mz=jv.y+((keys.s||keys.arrowdown)?1:0)-((keys.w||keys.arrowup)?1:0);
+ const ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml}const moving=ml>.08;const pz0=P.pos.z;
+ if(moving){P.pos.x+=mx*MOVE*dt;P.pos.z+=mz*MOVE*dt;turn(P,Math.atan2(mx,mz),dt)}
+ // 壁と扉
+ if(Math.abs(P.pos.x)>1.2&&Math.abs(P.pos.z)<.45)P.pos.z=pz0<=0?-.45:.45;
+ if(P.pos.z>.45){P.pos.x=Math.max(inW()+.5,Math.min(inE()-.5,P.pos.x));P.pos.z=Math.min(IN_S-.6,P.pos.z)}
+ else{P.pos.x=Math.max(-24.4,Math.min(24.4,P.pos.x));const oo=S.lv.orch&&Math.abs(P.pos.x)<10.1;P.pos.z=Math.max(oo?-26.2:-17.8,P.pos.z);if(P.pos.z<-17.8)P.pos.x=Math.max(-10.1,Math.min(10.1,P.pos.x))}
+ const obs=[[0,CZ,4,.65]];MACH.forEach(M=>{if(mOpen(M))obs.push([M.x,M.z,1.3,1.3])});if(S.lv.conv1)obs.push([BOX.x,BOX.z,.8,.8]);
+ for(const[ox,oz,hw,hd]of obs){const dx=P.pos.x-ox,dz=P.pos.z-oz,px=hw+.35-Math.abs(dx),pz=hd+.35-Math.abs(dz);if(px>0&&pz>0){if(px<pz)P.pos.x+=Math.sign(dx)*px;else P.pos.z+=Math.sign(dz)*pz}}
+ for(const k in BLOCK){if(S.lv[k])continue;for(const[x0,x1,z0,z1]of BLOCK[k]){const cx=(x0+x1)/2,cz=(z0+z1)/2,dx=P.pos.x-cx,dz=P.pos.z-cz,px=(x1-x0)/2+.3-Math.abs(dx),pz=(z1-z0)/2+.3-Math.abs(dz);if(px>0&&pz>0){if(px<pz)P.pos.x+=Math.sign(dx)*px;else P.pos.z+=Math.sign(dz)*pz}}}
+ for(const k in FOREST){const f=FOREST[k];if(f.userData.sink){f.position.y-=dt*4;if(f.position.y<-4){f.visible=false;f.userData.sink=false}}}
+ walkAnim(P,moving,dt);
+ // door
+ const nearDoor=[P,...hunters].some(p=>d2(p.pos,0,0)<3.2);doorO+=((nearDoor?1:0)-doorO)*Math.min(1,dt*8);doorL.rotation.y=-doorO*1.5;doorR.rotation.y=doorO*1.5;
+ // mowing
+ const ci=Math.round((P.pos.x-GX0)/GS)+Math.round((P.pos.z-GZ0)/GS)*GNX;
+ const inField=P.pos.x>-10.6&&P.pos.x<10.6&&P.pos.z>-16.3&&P.pos.z<-4.6&&active(Math.max(0,Math.min(GC-1,ci)));blade.visible=inField;
+ let gDirty=false;
+ if(inField){const r=mowR();blade.position.set(P.pos.x,.12,P.pos.z);blade.scale.set(r,1,r);blade.rotation.y+=dt*18;
+  mowAt(P.pos.x,P.pos.z,r)}
+ for(let i=0;i<GC;i++){if(gs[i]>=1)continue;if(gT[i]>0)gT[i]-=dt;else{gs[i]=Math.min(1,gs[i]+dt*2.5);setG(i);gDirty=true}}
+ if(gDirty){grassA.instanceMatrix.needsUpdate=true;grassB.instanceMatrix.needsUpdate=true}
+ // animals
+ for(const k in KIND){const K=KIND[k];if(!K.open())continue;spawnT[k]-=dt;if(spawnT[k]<=0&&animals.filter(a=>a.kind===k).length<K.n()){spawnAnimal(k);spawnT[k]=1.6/GROW}}
+ for(const a of animals){const K=KIND[a.kind],A=K.A;a.t-=dt;if(a.t<=0){a.dir=R()*Math.PI*2;a.t=1+R()*2.5;a.walk=R()<.7}
+  if(a.walk){a.pos.x+=Math.sin(a.dir)*K.sp*dt;a.pos.z+=Math.cos(a.dir)*K.sp*dt}
+  if(a.pos.x<A.x0||a.pos.x>A.x1||a.pos.z<A.z0||a.pos.z>A.z1){a.pos.x=Math.max(A.x0,Math.min(A.x1,a.pos.x));a.pos.z=Math.max(A.z0,Math.min(A.z1,a.pos.z));a.dir+=Math.PI}
+  a.pop=Math.min(1,a.pop+dt*4);a.hit=Math.max(0,a.hit-dt);const sq=1+a.hit*1.5;
+  a.g.position.set(a.pos.x,a.walk?Math.abs(Math.sin(performance.now()/120))*.06:0,a.pos.z);a.g.rotation.y=a.dir;a.g.scale.set(a.pop*sq,a.pop/sq,a.pop*sq)}
+ // apple trees
+ if(S.lv.orch)for(const t of appleTrees){t.t+=dt;if(t.t>2.2/GROW&&t.n<5){t.n++;t.t=0}t.sh-=dt;
+  if(d2(P.pos,t.x,t.z)<2.4&&t.n>0&&t.sh<=0){t.sh=.3;t.n--;t.wob=.3;spawnDrop('apple',t.x+(R()-.5)*1.5,t.z+(R()-.5)*1.5)}
+  t.wob=Math.max(0,t.wob-dt);t.can.rotation.z=Math.sin(t.wob*40)*.08;t.ap.forEach((a,k)=>a.visible=k<t.n)}
+ // player attack
+ atkT-=dt;swing=Math.max(0,swing-dt*4);
+ let near=null,nd=2;for(const a of animals){const d=d2(P.pos,a.pos.x,a.pos.z);if(d<nd){nd=d;near=a}}
+ if(near){if(!moving)turn(P,Math.atan2(near.pos.x-P.pos.x,near.pos.z-P.pos.z),dt);if(atkT<=0){atkT=atkCD();swing=1;hitAnimal(near,dmg())}}
+ P.arm.rotation.x=-Math.sin(swing*Math.PI)*1.5;
+ // drops
+ for(let i=drops.length-1;i>=0;i--){const d=drops[i],T=TYPES[d.type],m=d.m;d.age+=dt;
+  if(m.position.y>T.h/2||d.v.y>0){d.v.y-=18*dt;m.position.addScaledVector(d.v,dt);if(m.position.y<=T.h/2){m.position.y=T.h/2;d.v.set(0,0,0)}}
+  m.rotation.y+=dt*2;
+  if(d.age>30){const s=Math.max(.01,1-(d.age-30));m.scale.setScalar(s);if(s<=.01){scene.remove(m);drops.splice(i,1)}continue}
+  if(d.age<.25)continue;
+  if(d2(P.pos,m.position.x,m.position.z)<1.7+.15*PM.magnet){items.push(m);drops.splice(i,1);continue}
+  {const h=hunters.find(h=>ROLES[h.role].item===d.type&&h.st==='hunt'&&h.carry.length<5&&d2(h.pos,m.position.x,m.position.z)<1.3);if(h){h.carry.push(m);drops.splice(i,1)}}}
+ // workers
+ for(const h of hunters){const RO=ROLES[h.role];let mv=false;h.atk-=dt;h.sw=Math.max(0,h.sw-dt*4);
+  if(h.st==='hunt'){if(h.carry.length>=5)h.st='go';else{
+   let tgt=null,td=5;for(const d of drops)if(d.type===RO.item&&d.age>.25){const dd=d2(h.pos,d.m.position.x,d.m.position.z);if(dd<td){td=dd;tgt=d.m.position}}
+   if(tgt){const[x,z]=nav(h,tgt.x,tgt.z);mv=stepTo(h,x,z,4*WSP,dt)}
+   else if(RO.prey){let a=null,ad=1e9;for(const x of animals){if(x.kind!==RO.prey)continue;const dd=d2(h.pos,x.pos.x,x.pos.z);if(dd<ad){ad=dd;a=x}}
+    if(a){if(ad>1.4||h.pos.z>0){const[x,z]=nav(h,a.pos.x,a.pos.z);mv=stepTo(h,x,z,4*WSP,dt)}else{turn(h,Math.atan2(a.pos.x-h.pos.x,a.pos.z-h.pos.z),dt);if(h.atk<=0){h.atk=.8/WSP;h.sw=1;hitAnimal(a,1)}}}
+    else if(h.carry.length)h.st='go'}
+   else{if(h.cell<0||gs[h.cell]<1||!active(h.cell)){h.cell=-1;let best=1e9;for(let k=0;k<40;k++){const i=R()*GC|0;if(gs[i]>=1&&active(i)){const dd=d2(h.pos,gx(i),gz(i));if(dd<best){best=dd;h.cell=i}}}}
+    if(h.cell>=0){const tx=gx(h.cell),tz=gz(h.cell);const[x,z]=nav(h,tx,tz);mv=stepTo(h,x,z,3.6*WSP,dt);if(h.pos.z<-4.6&&mowAt(h.pos.x,h.pos.z,.95))h.sw=1}
+    else if(h.carry.length)h.st='go'}}}
+  else{const M=MBY[RO.item],D=S.lv.conv1?BOX:M.inP;if(d2(h.pos,D.x,D.z)>1.3){const[x,z]=nav(h,D.x,D.z);mv=stepTo(h,x,z,4*WSP,dt)}else{h.unl-=dt;if(h.unl<=0){h.unl=.15;const m=h.carry.pop();
+    if(m){if(S.lv.conv1)toBox(m);else fly(m,m.position,()=>M.inPile.top(),.25,()=>{scene.remove(m);M.inPile.add(1)})}
+    if(!h.carry.length)h.st='hunt'}}}
+  walkAnim(h,mv,dt);h.arm.rotation.x=-Math.sin(h.sw*Math.PI)*1.5;h.g.position.copy(h.pos);h.g.rotation.y=h.rot;layoutStack(h.carry,h,dt,1.05)}
+ // machines
+ for(const M of MACH){if(M.inPile.count>0&&(!M.inPile2||M.inPile2.count>0)){M.t+=dt;if(M.t>=procT()*(M===MD?1.4/(1+.5*S.lv.conv3):1)){M.t=0;M.inPile.take();if(M.inPile2)M.inPile2.take();M.outPile.add(1);M.bump=.25}}else M.t=0;
+  M.bump=Math.max(0,M.bump-dt);const s=1+M.bump*.4;M.body.scale.set(1/s,s,1/s)}
+ // 高級キッチンへは最初から自動で飛んでいく（機械の出口→足りなければお店の棚からも）
+ if(S.lv.in3){f3T-=dt;if(f3T<=0){f3T=.3;for(const[M,pl]of[[MB,MD.inPile],[MC,MD.inPile2]]){const sh=shelf[M.outT],src=M.outPile.count>0?M.outPile:(pl.count<3&&sh.count>0?sh:null);if(src&&pl.count<8){const p=src.take(),m=mk(M.outT);pl.count++;fly(m,p,()=>pl.slot(Math.min(pl.count,pl.max)-1),1.1,()=>{scene.remove(m);pl.sync()},6)}}}}
+ if(S.lv.conv2){feedT-=dt;if(feedT<=0){feedT=.35;for(const M of MACH){if(mOpen(M)&&M.outPile.count>0){M.outPile.take();const t=M.outT;onBelt(t,C2[t],()=>shelf[t].add(1))}}}}
+ for(let i=beltItems.length-1;i>=0;i--){const b=beltItems[i];b.d+=dt*2.6;const Lt=b.L[b.L.length-1];if(b.d>=Lt){scene.remove(b.m);beltItems.splice(i,1);b.done();continue}
+  let s=1;while(b.L[s]<b.d)s++;const a=b.path[s-1],c=b.path[s],t=(b.d-b.L[s-1])/(b.L[s]-b.L[s-1]||1);b.m.position.set(a.x+(c.x-a.x)*t,.3,a.z+(c.z-a.z)*t)}
+ // customers
+ custT-=dt;if(custT<=0&&custs.filter(c=>c.st==='q').length<8+Math.floor(PM.cust/4)+(has(90)?4:0)){spawnCust();custT=(.8+R()*.9)/(1+.05*PM.cust)}
+ let qi=0;
+ for(let i=0;i<custs.length;i++){const c=custs[i];let mv=false;
+  if(c.st==='q'){const idx=qi++;mv=stepTo(c,0,QZ+idx*1.3,3.5,dt);if(!mv)turn(c,Math.PI,dt);
+   if(idx===0&&!mv){c.serve-=dt;const pl=shelf[c.want];if(c.serve<=0&&pl.count>0){c.serve=.25;const p=pl.take(),m=mk(c.want);fly(m,p,()=>new V(c.pos.x,1.1,c.pos.z),.25,()=>scene.remove(m));c.got++;c.b.T.redraw();
+     if(c.got>=c.n){const amt=Math.round(c.n*PRICE[c.want]*SK*PRICEUP*(c.vip?3:1));S.cash+=amt;S.served++;gain('served');gain('earned',amt);if(c.want==='feast'||c.want==='juice')gain(c.want,c.n);syncCash();c.st='out';c.b.s.visible=false}}}}
+  else{const W=[[1.1,IN_S-1],[1.1,22],[9,34]][c.leg];mv=stepTo(c,W[0],W[1],3.5,dt);if(!mv){c.leg++;if(c.leg>2){scene.remove(c.g);custs.splice(i--,1);continue}}}
+  walkAnim(c,mv,dt);c.g.position.copy(c.pos);c.g.rotation.y=c.rot}
+ // transfers
+ xT-=dt;if(xT<=0){xT=.06;transfer()}
+ payT-=dt;if(payT<=0){payT=.035;payPads()}
+ for(let i=flyers.length-1;i>=0;i--){const f=flyers[i];f.t+=dt/f.dur;const to=f.toFn(),t=Math.min(1,f.t);f.m.position.lerpVectors(f.from,to,t);f.m.position.y+=Math.sin(t*Math.PI)*f.h;
+  if(f.t>=1){flyers.splice(i,1);if(f.done)f.done();else scene.remove(f.m)}}
+ // player visuals + back stack
+ P.g.position.copy(P.pos);P.g.rotation.y=P.rot;
+ stackTop=layoutStack(bills,P,dt,layoutStack(items,P,dt,1.05));
+ if(has(15))pBody.material.color.setHSL((performance.now()/3000)%1,.75,.55);
+ if(dog){const bx_=P.pos.x-Math.sin(P.rot)*1.4+.6,bz_=P.pos.z-Math.cos(P.rot)*1.4;const dd=d2(dog.pos,bx_,bz_);if(dd>.3)stepTo(dog,bx_,bz_,Math.min(9,dd*4),dt);dog.walk+=dt*14;dog.g.position.set(dog.pos.x,dd>.3?Math.abs(Math.sin(dog.walk))*.08:0,dog.pos.z);dog.g.rotation.y=dog.rot}
+ if(aura){aura.position.set(P.pos.x,.08,P.pos.z);aura.material.color.setHSL((performance.now()/2000)%1,.9,.6);aura.rotation.z+=dt}
+ if(has(25)&&moving){trailT-=dt;if(trailT<=0){trailT=.12;const f=new THREE.Mesh(new THREE.CircleGeometry(.18,10),new THREE.MeshBasicMaterial({color:0xffe066,transparent:true,opacity:.8}));f.rotation.x=-Math.PI/2;f.position.set(P.pos.x,.07,P.pos.z);scene.add(f);trail.push(f)}}
+ for(let i=trail.length-1;i>=0;i--){const f=trail[i];f.material.opacity-=dt*.7;if(f.material.opacity<=0){scene.remove(f);f.geometry.dispose();f.material.dispose();trail.splice(i,1)}}
+ // camera
+ const port=camera.aspect<.8;camOff.set(0,port?21:15,port?15:11);
+ const k=1-Math.exp(-dt*5);camera.position.lerp(new V(P.pos.x+camOff.x,camOff.y,P.pos.z+camOff.z),k);camLook.lerp(new V(P.pos.x,0,P.pos.z-1),k);camera.lookAt(camLook);
+ hudT-=dt;if(hudT<=0){hudT=.15;hud();checkAch()}
+ if(toastT>0){toastT-=dt;if(toastT<=0){toast.classList.remove('on');toastT=-.4}}else if(toastT<0)toastT=Math.min(0,toastT+dt);else showToast();
+ saveT-=dt;if(saveT<=0){saveT=3;save()}}
+renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);renderer.render(scene,camera)});
+addEventListener('pagehide',save);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>redraws.forEach(r=>r.redraw()));
+/* ---------- データ引き継ぎ（引き継ぎコード） ---------- */
+const sum=t=>{let h=7;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))%46649;return h.toString(36).padStart(3,'0')};
+function makeCode(){save();const b=btoa(unescape(encodeURIComponent(JSON.stringify(S))));return 'KUSA-'+b+'-'+sum(b)}
+function readCode(t){t=String(t).replace(/\s+/g,'');const m=t.match(/^KUSA-([A-Za-z0-9+/=]+)-([0-9a-z]{3})$/);if(!m)return null;if(sum(m[1])!==m[2])return null;
+ try{const j=JSON.parse(decodeURIComponent(escape(atob(m[1]))));return j&&typeof j==='object'&&j.lv&&typeof j.lv==='object'&&+j.stage>=1?j:null}catch(e){return null}}
+function openXfer(){const code=makeCode();
+ card.innerHTML=`<header><h2>データ引き継ぎ</h2><button class="x" id="xbtn" aria-label="閉じる">✕</button></header>
+ <h3>① この端末のデータを書き出す</h3><p style="font-size:13px;color:#555;margin:2px 0 8px">下の引き継ぎコードをコピーして、メモやメッセージで新しい端末に送ってください。</p>
+ <textarea class="code" id="outcode" readonly></textarea><div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn2" id="copy">コードをコピー</button><span class="msg" id="cmsg"></span></div>
+ <h3>② 引き継ぎコードで読み込む</h3><p style="font-size:13px;color:#555;margin:2px 0 8px">前の端末で書き出したコードを貼り付けます。<b>この端末の今のデータは上書きされます。</b></p>
+ <textarea class="code" id="incode" placeholder="KUSA-… を貼り付け"></textarea><div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn2" id="load">読み込む</button><span class="msg" id="lmsg"></span></div>`;
+ const out=document.getElementById('outcode');out.value=code;out.addEventListener('focus',()=>out.select());
+ const cmsg=document.getElementById('cmsg'),lmsg=document.getElementById('lmsg'),lb=document.getElementById('load');let pend=null;
+ document.getElementById('copy').onclick=()=>{const ok=()=>{cmsg.textContent='コピーしました'};
+  try{navigator.clipboard.writeText(code).then(ok,()=>{out.focus();out.select();cmsg.textContent='選択したのでコピーしてください'})}catch(e){out.focus();out.select();cmsg.textContent='選択したのでコピーしてください'}};
+ document.getElementById('incode').addEventListener('input',()=>{pend=null;lb.textContent='読み込む';lb.classList.remove('warn');lmsg.textContent=''});
+ lb.onclick=()=>{const j=readCode(document.getElementById('incode').value);
+  if(!j){lmsg.style.color='#c0392b';lmsg.textContent='コードが正しくありません。最後までコピーできているか確認してください';return}
+  if(!pend){pend=j;lmsg.style.color='#222';lmsg.textContent=`${Math.floor((+j.stage-1)/4)+1}周目・ステージ${+j.stage}のデータです`;lb.textContent='上書きして読み込む';lb.classList.add('warn');return}
+  noSave=true;try{localStorage.setItem(KEY,JSON.stringify(pend))}catch(e){noSave=false;lmsg.textContent='保存できませんでした';return}renderer.setAnimationLoop(null);location.reload()};
+ panel.classList.add('on');document.getElementById('xbtn').onclick=()=>panel.classList.remove('on')}
+document.getElementById('xfer').addEventListener('click',openXfer);
+const rs=document.getElementById('reset');let armT=0;
+rs.addEventListener('click',()=>{if(!rs.classList.contains('arm')){rs.classList.add('arm');rs.textContent='もう一度タップでリセット';clearTimeout(armT);armT=setTimeout(()=>{rs.classList.remove('arm');rs.textContent='最初から'},3000);return}
+ noSave=true;try{localStorage.removeItem(KEY)}catch(e){}renderer.setAnimationLoop(null);location.reload()});
+hud();
+}
+</script>
+</body>
+</html>

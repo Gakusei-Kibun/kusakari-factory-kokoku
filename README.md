@@ -1,1 +1,5 @@
-# kusakari-factory-kokoku
+# 広告風ミニゲーム集
+
+- `index.html` … ゲーム一覧（トップページ）
+- `kusakari/` … 草刈り&狩りファクトリー（3D）
+- `dot/` … ドットもどしパズル

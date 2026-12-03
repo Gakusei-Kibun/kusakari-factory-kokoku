@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>いろまぜライト</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 暗い部屋で光が走る、きらきらした推理パズル
+   IDEA: ライトボックス。ガラスの色板に光を通すと、色がまざってランプが灯る
+   PICTURE: 盤面そのもの（4辺のランプとガラス板、そろうと光線が走る）
+   COLOUR and TYPE: 夜のネイビーに、赤・黄・青と、まざった橙・緑・紫の光 / M PLUS Rounded 1c
+   LAYOUT: 上にステージと色まぜ表、真ん中に盤面、下にガラス選びとボタン */
+:root{--bg:#0f1430;--ink:#eef1ff;--panel:#1a2148;--line:#3a4580}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(120% 80% at 50% 30%,#1c2558,#0b0f24);color:var(--ink);font-family:"M PLUS Rounded 1c",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));max-width:600px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+button{font:inherit;font-weight:800;color:var(--ink);cursor:pointer}
+.stagebtn{background:none;border:0;padding:0;text-align:left}
+h1{margin:0;font-size:20px;line-height:1.1}h1::after{content:' ▾';font-size:13px;opacity:.55}
+.sub{font-size:13px;opacity:.7}
+.mix{display:flex;gap:6px;font-size:12px;flex-wrap:wrap;justify-content:flex-end}
+.mix span{display:flex;align-items:center;gap:3px;background:#ffffff12;border-radius:99px;padding:2px 8px 2px 4px;white-space:nowrap}
+.mix i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.boardwrap{position:relative;flex:1}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.msg{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);background:#000a;color:#fff;font-size:13px;padding:6px 14px;border-radius:99px;white-space:nowrap;pointer-events:none;transition:opacity .4s;opacity:0;max-width:96%;overflow:hidden;text-overflow:ellipsis}
+.pal{display:flex;gap:10px;justify-content:center}
+.sw{width:58px;height:58px;border-radius:16px;border:3px solid #ffffff55;padding:0;position:relative;box-shadow:0 0 0 0 transparent}
+.sw.on{border-color:#fff;transform:translateY(-4px);box-shadow:0 0 18px 2px var(--g)}
+.sw.x{background:#ffffff14;font-size:22px;--g:#fff6}
+.tools{display:flex;gap:8px;justify-content:center}
+.tools button{flex:1;max-width:110px;min-height:44px;border:2px solid #ffffff40;background:#ffffff12;border-radius:14px;font-size:14px;white-space:nowrap}
+.tools button:active,.sw:active{transform:translateY(2px)}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.over{position:fixed;inset:0;background:#05081acc;display:none;place-items:center;z-index:9;padding:16px}
+.over.on{display:grid}
+.card{background:#1a2148;border:2px solid #ffffff30;border-radius:24px;padding:18px;max-width:420px;width:100%;text-align:center;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 10px 40px #000a}
+.card h2{margin:0 0 6px;font-size:24px}
+.card .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.card p{margin:6px 0;line-height:1.6}
+.rules{text-align:left;font-size:15px;overflow:auto}
+.rules li{margin:6px 0}
+.xbtn{border:2px solid #ffffff40;background:#ffffff12;border-radius:14px;min-width:44px;min-height:44px;font-size:18px}
+.big{width:100%;min-height:52px;margin-top:12px;border:0;border-radius:16px;font-size:17px;background:linear-gradient(90deg,#ff5a5a,#ffd23f,#3a8dff);color:#10152b}
+.big.w{background:#ffffff18;color:var(--ink)}
+.grid{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:10px;padding:4px 2px 8px}
+.st{border:2px solid #ffffff30;border-radius:16px;background:#ffffff0d;padding:10px 4px;font-size:18px;position:relative}
+.st small{display:block;font-size:11px;opacity:.65;font-weight:500}
+.st .star{position:absolute;top:-8px;right:-6px;color:#ffd23f;font-size:22px;text-shadow:0 0 8px #ffd23f}
+.st.done{background:linear-gradient(135deg,#ff5a5a33,#ffd23f33,#3a8dff33)}
+.st.now{border-color:#fff}
+.st.lock{opacity:.35;pointer-events:none}
+.demo{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0;font-size:13px}
+.demo b{display:inline-block;width:26px;height:26px;border-radius:7px}
+@media (prefers-reduced-motion:reduce){.msg{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+ <header><button class="stagebtn" id="stagebtn" aria-label="ステージリスト"><h1 id="title">ステージ1</h1><div class="sub" id="sub"></div></button>
+  <div class="mix"><span><i style="background:#ff4d4d"></i>+<i style="background:#ffd23f"></i>=<i style="background:#ff9a1f"></i></span><span><i style="background:#ffd23f"></i>+<i style="background:#3a8dff"></i>=<i style="background:#37d67a"></i></span><span><i style="background:#ff4d4d"></i>+<i style="background:#3a8dff"></i>=<i style="background:#b36bff"></i></span></div></header>
+ <div class="boardwrap" id="wrap"><canvas id="cv"></canvas><div class="msg" id="msg"></div></div>
+ <div class="pal" id="pal"></div>
+ <div class="tools"><button id="undo">↩ 戻す</button><button id="check">🔍 チェック</button><button id="help">？ ルール</button><button id="reset">↻ 消す</button></div>
+</div>
+<canvas id="fx"></canvas>
+<div class="over" id="rules"><div class="card"><h2>いろまぜライトのルール</h2><div class="rules"><ol>
+ <li>縦の列にも横の列にも、<b style="color:#ff6b6b">赤</b>・<b style="color:#ffd23f">黄</b>・<b style="color:#5aa2ff">青</b>のガラスが<b>1枚ずつ</b>入ります。残りのマスは空きです。</li>
+ <li>まわりのランプは、その方向から光を入れたとき<b>最初に当たる2枚</b>のガラスがまざった色です。</li>
+ <li>まざり方：赤＋黄＝<b style="color:#ff9a1f">だいだい</b>、黄＋青＝<b style="color:#37d67a">みどり</b>、赤＋青＝<b style="color:#b36bff">むらさき</b>。</li>
+ <li>ランプが消えているところはヒントなし。点のついたガラスは最初から置いてあります。</li></ol>
+ <div class="demo">例：ランプ<b style="background:#ff9a1f"></b>なら、最初の2枚は <b style="background:#ffd23f"></b><b style="background:#ff4d4d"></b> か <b style="background:#ff4d4d"></b><b style="background:#ffd23f"></b></div>
+ <p style="font-size:13px;opacity:.8">左と右のランプを組み合わせると、まん中のガラスの色がわかることも！</p></div>
+ <button class="big" id="rok">はじめる</button></div></div>
+<div class="over" id="win"><div class="card"><h2 id="wtitle">クリア！</h2><p id="wmsg"></p><button class="big" id="next">次のステージへ</button><button class="big w" id="tolist">ステージリスト</button></div></div>
+<div class="over" id="list"><div class="card"><div class="row"><h2>ステージリスト</h2><button class="xbtn" id="lclose" aria-label="閉じる">✕</button></div><p class="sub" id="lsum" style="margin:0 0 8px"></p><div class="grid" id="lgrid"></div></div></div>
+<script>
+{
+const ST=[{"n": 4, "s": ["0412", "1204", "2140", "4021"], "c": {"L0": 5, "R0": 3, "B0": 6, "L1": 3, "R1": 6, "T1": 6, "L2": 3, "R2": 5, "T2": 5, "B2": 6, "L3": 6, "R3": 3, "B3": 5}, "g": [[0, 2], [3, 1]]}, {"n": 4, "s": ["0142", "2401", "1024", "4210"], "c": {"R0": 6, "B0": 5, "R1": 5, "B1": 6, "L2": 3, "R2": 6, "T2": 6, "B2": 3, "L3": 6, "T3": 3, "B3": 5}, "g": []}, {"n": 4, "s": ["2140", "0214", "1402", "4021"], "c": {"T0": 3, "R1": 5, "T1": 3, "R2": 6, "B2": 3, "L3": 6, "T3": 6, "B3": 3}, "g": []}, {"n": 4, "s": ["4210", "0142", "2401", "1024"], "c": {"T0": 6, "L2": 6, "T3": 3, "B1": 5, "B2": 6}, "g": []}, {"n": 5, "s": ["41002", "20401", "02014", "10240", "04120"], "c": {"L0": 5, "T0": 6, "B0": 3, "L1": 6, "R1": 5, "T1": 3, "B1": 6, "L2": 3, "R2": 5, "T2": 6, "B2": 3, "L3": 3, "B3": 6, "R4": 3, "T4": 3, "B4": 5}, "g": [[1, 4], [3, 3], [1, 2]]}, {"n": 5, "s": ["14020", "21400", "02104", "00241", "40012"], "c": {"L0": 5, "B0": 6, "R1": 5, "B1": 3, "T2": 5, "B2": 3, "L3": 6, "R3": 5, "T3": 6, "R4": 3, "B4": 3, "R2": 5}, "g": []}, {"n": 5, "s": ["00241", "41002", "02410", "10024", "24100"], "c": {"T0": 5, "R1": 3, "B1": 6, "L2": 6, "B2": 5, "B3": 3, "R4": 5, "B4": 6, "L4": 6}, "g": []}, {"n": 5, "s": ["42001", "01204", "20410", "04120", "10042"], "c": {"R1": 6, "B0": 3, "R3": 3, "T0": 6, "L4": 5, "B4": 6, "L2": 6}, "g": []}, {"n": 5, "s": ["14200", "00412", "41020", "02104", "20041"], "c": {"B3": 6, "R2": 3, "R0": 6, "T4": 6, "R3": 5}, "g": [[4, 3], [1, 0], [2, 0], [0, 4]]}, {"n": 6, "s": ["400012", "120400", "002041", "004120", "010204", "241000"], "c": {"R0": 3, "T1": 3, "B1": 5, "L2": 6, "T2": 6, "R3": 3, "B3": 3, "L4": 3, "R4": 6, "T4": 5, "R5": 5, "T5": 3, "B5": 5, "R1": 6, "T3": 5, "B0": 3}, "g": [[5, 0], [1, 1], [4, 0], [4, 2]]}, {"n": 6, "s": ["041200", "002104", "410002", "104020", "200041", "020410"], "c": {"L0": 5, "L1": 3, "R1": 5, "B1": 3, "R3": 6, "B3": 5, "R4": 5, "T4": 6, "T1": 5, "B0": 3, "B5": 3, "R2": 3}, "g": [[5, 2], [0, 4], [2, 3]]}, {"n": 6, "s": ["400012", "124000", "200140", "040201", "001420", "012004"], "c": {"L2": 3, "R1": 6, "T5": 3, "T2": 5, "L0": 5, "L4": 5, "T4": 5, "B3": 6, "T3": 3, "B1": 5}, "g": []}, {"n": 6, "s": ["401002", "102040", "000124", "024001", "040210", "210400"], "c": {"B3": 6, "B4": 3, "T3": 3, "B0": 3, "R1": 6, "R2": 6, "R5": 5, "R3": 5}, "g": [[5, 3], [4, 1], [1, 5], [2, 0]]}, {"n": 6, "s": ["410020", "000412", "024100", "041200", "102004", "200041"], "c": {"B4": 5, "T0": 5, "L1": 5, "R4": 6, "L5": 6, "L0": 5, "B2": 3, "B3": 3, "R0": 3, "T2": 5, "L3": 5}, "g": []}, {"n": 7, "s": ["0014020", "2100040", "0020401", "4000012", "1000204", "0402100", "0241000"], "c": {"L0": 5, "R0": 6, "B0": 5, "L1": 3, "R1": 5, "B1": 6, "L2": 6, "R2": 5, "L3": 5, "T3": 6, "L4": 3, "T4": 6, "B4": 3, "T5": 6, "L6": 6, "T0": 6}, "g": [[3, 5], [1, 6], [2, 2], [2, 0], [4, 2]]}, {"n": 7, "s": ["0000412", "0402001", "1200004", "0024100", "0001240", "4010020", "2140000"], "c": {"T2": 3, "L3": 6, "L5": 5, "T5": 5, "B5": 6, "R6": 5, "B3": 5, "T6": 3, "L6": 3, "R2": 6, "R0": 3}, "g": [[5, 5], [1, 1], [5, 4], [2, 5], [0, 5], [1, 2]]}, {"n": 7, "s": ["0420100", "1000042", "2140000", "0001420", "0004201", "0200014", "4012000"], "c": {"L6": 5, "L2": 3, "R4": 3, "L1": 5, "R3": 6, "T6": 3, "B3": 6, "T4": 5, "R6": 3, "B6": 5}, "g": [[2, 0], [0, 1], [4, 3], [1, 0], [3, 3], [5, 1]]}, {"n": 7, "s": ["0400102", "0020401", "0104020", "4200010", "1002004", "0041200", "2010040"], "c": {"R3": 3, "R5": 3, "T1": 5, "T0": 5, "B6": 5, "L2": 5, "R0": 3, "T3": 6}, "g": [[4, 5], [2, 6], [4, 1], [3, 4], [5, 3], [5, 6]]}, {"n": 7, "s": ["0004021", "0000142", "1420000", "4102000", "0210400", "0000214", "2041000"], "c": {"L2": 5, "R2": 6, "B4": 6, "L6": 6, "L3": 5, "R5": 5, "B6": 6, "R6": 5}, "g": [[2, 6], [6, 5], [3, 3], [1, 4], [2, 2]]}, {"n": 7, "s": ["0042100", "0020401", "0210004", "4000012", "2001040", "0104020", "1400200"], "c": {"B5": 6, "R0": 3, "R1": 5, "T1": 3, "L3": 5, "B0": 3, "R5": 6, "T3": 3, "B6": 6, "T2": 6}, "g": [[5, 5], [5, 3], [4, 0], [2, 0], [2, 2]]}];
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d'),wrap=$('wrap'),fx=$('fx'),fc=fx.getContext('2d');
+const COL={1:'#ff4d4d',2:'#ffd23f',4:'#3a8dff',3:'#ff9a1f',6:'#37d67a',5:'#b36bff'},NAME={1:'赤',2:'黄',4:'青'};
+/* ---------- 保存 ---------- */
+const SV={cur:0,max:0,done:{},star:{},prog:{},seen:0};
+try{const j=JSON.parse(localStorage.getItem('iromaze_save')||'null');if(j)Object.assign(SV,j)}catch(e){}
+const save=()=>{try{localStorage.setItem('iromaze_save',JSON.stringify(SV))}catch(e){}};
+/* ---------- 状態 ---------- */
+let N,sol,cells,given,clues,sel=1,hist=[],cleared=false,usedCheck=false,okLine={},badLine={},beams=[],t0=0;
+function load(i){SV.cur=i;SV.max=Math.max(SV.max,i);save();const s=ST[i];N=s.n;sol=s.s.map(r=>[...r].map(Number));clues=s.c;given=new Set((s.g||[]).map(([x,y])=>y*N+x));
+ const pr=SV.prog[i];cells=pr&&pr.length===N*N?Int8Array.from(pr):new Int8Array(N*N);for(const k of given)cells[k]=sol[k/N|0][k%N];
+ hist=[];cleared=false;usedCheck=false;beams=[];evalLines(true);
+ $('title').textContent=`ステージ${i+1}`;$('sub').textContent=`${N}×${N}・ヒント${Object.keys(clues).length}個${SV.done[i]?'・クリア済み':''}`;buildPal();layout();draw()}
+/* ---------- 線の判定 ---------- */
+const line=(side,i)=>{const a=[];for(let t=0;t<N;t++){const k=side==='L'||side==='R'?i*N+t:t*N+i;a.push(k)}return side==='R'||side==='B'?a.reverse():a};
+function evalLines(silent){const pre={...okLine};okLine={};badLine={};let newly=[];
+ for(const side of['L','R','T','B'])for(let i=0;i<N;i++){const ks=line(side,i),f=ks.filter(k=>cells[k]>0),key=side+i,cl=clues[key];
+  const colors=f.map(k=>cells[k]);const dup=colors.length!==new Set(colors).size;
+  if(dup){badLine[key]=1;continue}
+  if(f.length===3&&cl){const m=cells[f[0]]|cells[f[1]];if(m===cl){okLine[key]=1;if(!pre[key]&&!silent)newly.push(key)}else badLine[key]=1}}
+ newly.forEach((k,j)=>{beams.push({key:k,s:performance.now()+j*90});setTimeout(()=>snd(520+j*90,.05),j*90)})}
+/* ---------- レイアウト ---------- */
+let DW=0,DH=0,dpr=1,S=50,ox=0,oy=0;
+function layout(){dpr=Math.min(2,window.devicePixelRatio||1);DW=wrap.clientWidth;DH=wrap.clientHeight;cv.width=DW*dpr;cv.height=DH*dpr;fx.width=innerWidth*dpr;fx.height=innerHeight*dpr;if(!N)return;
+ S=Math.floor(Math.min(DW/(N+1.6),DH/(N+1.6),90));ox=Math.round((DW-N*S)/2);oy=Math.round((DH-N*S)/2)}
+let raf=0;function draw(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint()})}
+const cc=(x,y)=>[ox+(x+.5)*S,oy+(y+.5)*S];
+function lampPos(side,i){const L=S*.55;if(side==='L')return[ox-L,oy+(i+.5)*S];if(side==='R')return[ox+N*S+L,oy+(i+.5)*S];if(side==='T')return[ox+(i+.5)*S,oy-L];return[ox+(i+.5)*S,oy+N*S+L]}
+function glass(x,y,s,c,glow,alpha=1){cx.save();cx.globalAlpha=alpha;if(glow){cx.shadowColor=COL[c];cx.shadowBlur=glow}const r=s*.42;const g=cx.createLinearGradient(x-r,y-r,x+r,y+r);g.addColorStop(0,'#ffffffaa');g.addColorStop(.25,COL[c]);g.addColorStop(1,COL[c]);
+ cx.fillStyle=g;cx.beginPath();cx.roundRect?cx.roundRect(x-r,y-r,r*2,r*2,r*.3):cx.rect(x-r,y-r,r*2,r*2);cx.fill();cx.shadowBlur=0;cx.strokeStyle='#ffffffaa';cx.lineWidth=1.5;cx.stroke();cx.fillStyle='#ffffff55';cx.fillRect(x-r*.7,y-r*.75,r*.9,r*.18);cx.restore()}
+let checkT=0,tapPop=new Map();
+function paint(){const now=performance.now();cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,DW,DH);let anim=true;
+ // 盤
+ cx.fillStyle='#141a3a';cx.beginPath();cx.roundRect?cx.roundRect(ox-6,oy-6,N*S+12,N*S+12,14):cx.rect(ox-6,oy-6,N*S+12,N*S+12);cx.fill();
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const[px,py]=cc(x,y);cx.fillStyle=(x+y)%2?'#1d2550':'#1a2149';cx.fillRect(ox+x*S+1,oy+y*S+1,S-2,S-2)}
+ // 光線
+ for(const key in okLine){const side=key[0],i=+key.slice(1),ks=line(side,i),f=ks.filter(k=>cells[k]>0),b=beams.find(b=>b.key===key);let prog=1;if(b){prog=Math.min(1,Math.max(0,(now-b.s)/450));if(now-b.s>1600)beams.splice(beams.indexOf(b),1)}
+  const[lx,ly]=lampPos(side,i),p1=cc(f[0]%N,f[0]/N|0),p2=cc(f[1]%N,f[1]/N|0),c1=cells[f[0]],m=c1|cells[f[1]];
+  const seg=(a,b,col,w,t)=>{const ex=a[0]+(b[0]-a[0])*t,ey=a[1]+(b[1]-a[1])*t;cx.save();cx.strokeStyle=col;cx.shadowColor=col;cx.shadowBlur=14;cx.globalAlpha=.75+.25*Math.sin(now/180+i);cx.lineWidth=w;cx.lineCap='round';cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(ex,ey);cx.stroke();cx.restore()};
+  const t1=Math.min(1,prog*2),t2=Math.max(0,prog*2-1);seg([lx,ly],p1,'#ffffff',S*.09,t1);if(t2>0)seg(p1,p2,COL[c1],S*.11,t2);
+  if(prog>=1){cx.save();cx.fillStyle=COL[m];cx.shadowColor=COL[m];cx.shadowBlur=24;cx.globalAlpha=.35+.2*Math.sin(now/150);cx.beginPath();cx.arc(p2[0],p2[1],S*.48,0,7);cx.fill();cx.restore()}}
+ // ガラス
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const k=y*N+x,v=cells[k],[px,py]=cc(x,y);
+  if(v>0){let s=S;const tp=tapPop.get(k);if(tp!=null){const t=(now-tp)/220;if(t>=1)tapPop.delete(k);else s=S*(1+.18*Math.sin(t*Math.PI))}
+   const lit=Object.keys(okLine).some(key=>{const f=line(key[0],+key.slice(1)).filter(q=>cells[q]>0);return f[0]===k||f[1]===k});
+   glass(px,py,s,v,lit?18+6*Math.sin(now/160):cleared?24:0);if(given.has(k)){cx.fillStyle='#fff';cx.beginPath();cx.arc(px,py,S*.06,0,7);cx.fill()}
+   const bad=checkT>now&&v!==sol[y][x];if(bad){cx.strokeStyle=`rgba(255,60,60,${.5+.5*Math.sin(now/80)})`;cx.lineWidth=4;cx.strokeRect(ox+x*S+3,oy+y*S+3,S-6,S-6)}}
+  else if(v<0){cx.fillStyle='#ffffff30';cx.beginPath();cx.arc(px,py,S*.07,0,7);cx.fill()}}
+ // 同じ色が2枚ある列を赤く
+ for(const key in badLine){const side=key[0];if(side!=='L'&&side!=='T')continue;const i=+key.slice(1);const ks=line(side,i),cs=ks.map(k=>cells[k]).filter(v=>v>0);if(cs.length===new Set(cs).size)continue;
+  cx.fillStyle=`rgba(255,60,60,${.12+.08*Math.sin(now/120)})`;if(side==='L')cx.fillRect(ox,oy+i*S,N*S,S);else cx.fillRect(ox+i*S,oy,S,N*S)}
+ // ランプ
+ for(const side of['L','R','T','B'])for(let i=0;i<N;i++){const key=side+i,cl=clues[key],[lx,ly]=lampPos(side,i),r=S*.24;
+  if(!cl){cx.fillStyle='#ffffff10';cx.beginPath();cx.arc(lx,ly,r*.55,0,7);cx.fill();continue}
+  const ok=okLine[key],bad=badLine[key]&&line(side,i).filter(k=>cells[k]>0).length===3;cx.save();cx.fillStyle=COL[cl];cx.shadowColor=COL[cl];cx.shadowBlur=ok?26:10;
+  cx.globalAlpha=bad?.4+.6*Math.abs(Math.sin(now/120)):1;cx.beginPath();cx.arc(lx,ly,ok?r*1.15:r,0,7);cx.fill();cx.restore();
+  cx.strokeStyle=bad?'#ff5050':'#ffffffcc';cx.lineWidth=2;cx.beginPath();cx.arc(lx,ly,ok?r*1.15:r,0,7);cx.stroke();
+  if(ok){cx.fillStyle='#10152b';cx.font=`800 ${r}px sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText('✓',lx,ly+1)}}
+ if(anim)draw()}
+/* ---------- ガラス選び ---------- */
+function buildPal(){$('pal').innerHTML=[1,2,4].map(v=>`<button class="sw${sel===v?' on':''}" data-v="${v}" style="background:${COL[v]};--g:${COL[v]}" aria-label="${NAME[v]}のガラス"></button>`).join('')+`<button class="sw x${sel===-1?' on':''}" data-v="-1" aria-label="空きマスの印">・</button>`;
+ $('pal').querySelectorAll('.sw').forEach(b=>b.onclick=()=>{sel=+b.dataset.v;buildPal()})}
+/* ---------- 入力 ---------- */
+cv.addEventListener('pointerdown',e=>{if(cleared)return;const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left-ox)/S),y=Math.floor((e.clientY-r.top-oy)/S);if(x<0||y<0||x>=N||y>=N)return;
+ const k=y*N+x;if(given.has(k)){say('このガラスは最初から置いてあります');return}const nv=cells[k]===sel?0:sel;hist.push([k,cells[k]]);cells[k]=nv;if(nv>0){tapPop.set(k,performance.now());snd(nv===1?392:nv===2?494:587,.05)}else snd(260,.03);
+ try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}after()});
+function after(){evalLines();SV.prog[SV.cur]=Array.from(cells);save();checkWin();draw()}
+$('undo').onclick=()=>{const h=hist.pop();if(!h){say('これ以上戻せません');return}cells[h[0]]=h[1];evalLines(true);SV.prog[SV.cur]=Array.from(cells);save();draw()};
+$('check').onclick=()=>{usedCheck=true;let w=0;for(let k=0;k<N*N;k++)if(cells[k]>0&&cells[k]!==sol[k/N|0][k%N])w++;if(w){checkT=performance.now()+2200;say(`まちがったガラスが ${w}枚 あります（★はつきません）`)}else say('ここまで全部あってます！（★はつきません）');draw()};
+let rArm=0;$('reset').onclick=()=>{const b=$('reset');if(!b.dataset.arm){b.dataset.arm=1;b.textContent='もう一度';clearTimeout(rArm);rArm=setTimeout(()=>{delete b.dataset.arm;b.textContent='↻ 消す'},2500);return}
+ delete b.dataset.arm;b.textContent='↻ 消す';for(let k=0;k<N*N;k++)if(!given.has(k))cells[k]=0;hist=[];evalLines(true);SV.prog[SV.cur]=Array.from(cells);save();draw()};
+$('help').onclick=()=>$('rules').classList.add('on');$('rok').onclick=()=>{$('rules').classList.remove('on');SV.seen=1;save()};
+let mT=0;function say(t,ms=2000){const m=$('msg');m.textContent=t;m.style.opacity=1;clearTimeout(mT);mT=setTimeout(()=>m.style.opacity=0,ms)}
+/* ---------- 音 ---------- */
+let ac=null,ls=0;function snd(f,v=.05,type='sine',d=.18){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime;if(t-ls<.02)return;ls=t;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.5,t+d*.6);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+/* ---------- クリア ---------- */
+const sparks=[];let fr=0,lf=0;
+function confetti(x,y,n){const C=Object.values(COL).concat('#fff');for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=.15+Math.random()*.45;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.15,r:2+Math.random()*3,l:1200+Math.random()*800,c:C[i%C.length]})}if(!fr){lf=performance.now();fr=requestAnimationFrame(fxl)}}
+function fxl(now){const dt=Math.min(50,now-lf);lf=now;fc.setTransform(dpr,0,0,dpr,0,0);fc.clearRect(0,0,innerWidth,innerHeight);for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.l-=dt;if(p.l<=0){sparks.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=.0004*dt;fc.globalAlpha=Math.min(1,p.l/300);fc.fillStyle=p.c;fc.shadowColor=p.c;fc.shadowBlur=8;fc.beginPath();fc.arc(p.x,p.y,p.r,0,7);fc.fill()}fc.shadowBlur=0;fc.globalAlpha=1;fr=sparks.length?requestAnimationFrame(fxl):(fc.clearRect(0,0,innerWidth,innerHeight),0)}
+function checkWin(){if(cleared)return;for(let k=0;k<N*N;k++){const v=sol[k/N|0][k%N];if((v>0?v:0)!==(cells[k]>0?cells[k]:0))return}
+ cleared=true;for(let k=0;k<N*N;k++)if(cells[k]<0)cells[k]=0;const star=!usedCheck;SV.done[SV.cur]=1;if(star)SV.star[SV.cur]=1;SV.max=Math.max(SV.max,SV.cur+1);delete SV.prog[SV.cur];save();
+ // すべてのランプから順に光線が走る
+ okLine={};let j=0;const all=[];for(const side of['L','T','R','B'])for(let i=0;i<N;i++)all.push(side+i);
+ all.forEach((key,n)=>setTimeout(()=>{okLine[key]=1;beams.push({key,s:performance.now()});snd(440+n*25,.035)},n*55));
+ const r=wrap.getBoundingClientRect();setTimeout(()=>{confetti(r.left+r.width/2,r.top+r.height/2,140);[0,120,240,360].forEach((d,i)=>setTimeout(()=>snd([523,659,784,1047][i],.07,'triangle',.4),d))},all.length*55+200);
+ setTimeout(()=>{$('wtitle').textContent=`ステージ${SV.cur+1} クリア！`;$('wmsg').innerHTML=(star?'<span style="color:#ffd23f;font-size:22px">★</span> チェックなしでクリア！<br>':'')+(SV.cur+1<ST.length?`ステージ${SV.cur+2}が遊べるようになりました`:'全ステージクリア！おめでとう！');$('next').style.display=SV.cur+1<ST.length?'':'none';$('win').classList.add('on')},all.length*55+1300)}
+$('next').onclick=()=>{$('win').classList.remove('on');load(SV.cur+1)};$('tolist').onclick=()=>{$('win').classList.remove('on');openList()};
+/* ---------- ステージリスト ---------- */
+function openList(){const d=Object.keys(SV.done).length,s=Object.keys(SV.star).length;$('lsum').textContent=`クリア ${d}/${ST.length} ・ ★ ${s}`;
+ $('lgrid').innerHTML=ST.map((st,i)=>{const lock=i>SV.max;return`<button class="st${SV.done[i]?' done':''}${i===SV.cur?' now':''}${lock?' lock':''}" data-i="${i}">${SV.star[i]?'<span class="star">★</span>':''}${lock?'🔒':i+1}<small>${st.n}×${st.n}</small></button>`}).join('');
+ $('lgrid').querySelectorAll('.st').forEach(el=>el.onclick=()=>{$('list').classList.remove('on');load(+el.dataset.i)});$('list').classList.add('on')}
+$('stagebtn').onclick=openList;$('lclose').onclick=()=>$('list').classList.remove('on');$('list').addEventListener('click',e=>{if(e.target.id==='list')$('list').classList.remove('on')});
+new ResizeObserver(()=>{layout();draw()}).observe(wrap);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+load(Math.min(SV.cur,ST.length-1));if(!SV.seen)$('rules').classList.add('on');
+}
+</script>
+</body>
+</html>

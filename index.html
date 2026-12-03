@@ -63,6 +63,20 @@ footer{margin-top:26px;font-size:13px;opacity:.7}
   <div class="body"><h2>いろどりロジック</h2><p>ふちの色つき数字をヒントに、マスを塗って隠れたドット絵を描き出す推理パズル。</p>
    <div class="row"><span class="prog" id="p3"></span><span class="play">あそぶ ▶</span></div></div>
  </a>
+ <a class="game" href="iromaze/">
+  <svg class="pic" viewBox="0 0 320 200" aria-hidden="true">
+   <defs><radialGradient id="bgl" cx="50%" cy="40%" r="80%"><stop offset="0" stop-color="#1c2558"/><stop offset="1" stop-color="#0b0f24"/></radialGradient><filter id="gl"><feGaussianBlur stdDeviation="3"/></filter></defs>
+   <rect width="320" height="200" fill="url(#bgl)"/>
+   <rect x="110" y="40" width="120" height="120" rx="10" fill="#141a3a"/>
+   <g filter="url(#gl)" opacity=".9"><line x1="80" y1="70" x2="148" y2="70" stroke="#fff" stroke-width="5"/><line x1="148" y1="70" x2="208" y2="70" stroke="#ff4d4d" stroke-width="6"/><line x1="140" y1="10" x2="140" y2="130" stroke="#fff" stroke-width="4"/></g>
+   <line x1="80" y1="70" x2="148" y2="70" stroke="#fff" stroke-width="3"/><line x1="148" y1="70" x2="208" y2="70" stroke="#ff4d4d" stroke-width="3.5"/>
+   <g stroke="#ffffffaa" stroke-width="1.5"><rect x="118" y="48" width="44" height="44" rx="8" fill="#ff4d4d"/><rect x="178" y="48" width="44" height="44" rx="8" fill="#ffd23f"/><rect x="148" y="108" width="44" height="44" rx="8" fill="#3a8dff"/></g>
+   <circle cx="80" cy="70" r="12" fill="#ff9a1f"/><circle cx="80" cy="130" r="12" fill="#37d67a"/><circle cx="140" cy="18" r="12" fill="#b36bff"/><circle cx="200" cy="18" r="12" fill="#37d67a"/><circle cx="258" cy="70" r="12" fill="#ff9a1f"/><circle cx="258" cy="130" r="12" fill="#b36bff"/><circle cx="170" cy="182" r="12" fill="#ff9a1f"/>
+   <text x="80" y="75" font-size="13" font-weight="800" text-anchor="middle" fill="#10152b">✓</text>
+  </svg>
+  <div class="body"><h2>いろまぜライト</h2><p>赤・黄・青のガラスを置いて、まわりのランプの「まざった色」を当てる推理パズル。そろうと光線が走る！</p>
+   <div class="row"><span class="prog" id="p4"></span><span class="play">あそぶ ▶</span></div></div>
+ </a>
 </div>
 <footer>ゲームの中から戻るときは、ブラウザの「戻る」を使ってください。</footer>
 </main>
@@ -83,6 +97,7 @@ try{const d=JSON.parse(localStorage.getItem('dotchain_save')||'null');if(d){cons
  [[2,'r'],[1,'r'],[2,'y']].forEach(([n,c],i)=>{h+=`<rect x="${x0-58+i*18}" y="${y0+18}" width="15" height="15" rx="4" fill="${C[c]}"/><text x="${x0-50.5+i*18}" y="${y0+29}" font-size="11" font-weight="800" text-anchor="middle" fill="${c==='y'?'#1f2d4a':'#fff'}">${n}</text>`});
  [[4,'r'],[2,'y']].forEach(([n,c],i)=>{h+=`<rect x="${x0+s*3+.5}" y="${y0-40+i*18}" width="15" height="15" rx="4" fill="${C[c]}"/><text x="${x0+s*3+8}" y="${y0-29+i*18}" font-size="11" font-weight="800" text-anchor="middle" fill="${c==='y'?'#1f2d4a':'#fff'}">${n}</text>`});
  g.insertAdjacentHTML('beforeend',h)}
+try{const d=JSON.parse(localStorage.getItem('iromaze_save')||'null');if(d){document.getElementById('p4').textContent=`${Object.keys(d.done||{}).length}/20 クリア・★${Object.keys(d.star||{}).length}`}}catch(e){}
 try{const d=JSON.parse(localStorage.getItem('irodori_save')||'null');if(d){document.getElementById('p3').textContent=`${Object.keys(d.done||{}).length}枚 完成`}}catch(e){}
 }
 </script>

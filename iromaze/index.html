@@ -33,6 +33,10 @@ h1{margin:0;font-size:20px;line-height:1.1}h1::after{content:' ▾';font-size:13
 .tools{display:flex;gap:8px;justify-content:center}
 .tools button{flex:1;max-width:110px;min-height:44px;border:2px solid #ffffff40;background:#ffffff12;border-radius:14px;font-size:14px;white-space:nowrap}
 .tools button:active,.sw:active{transform:translateY(2px)}
+.tools #help{max-width:48px;flex:0 0 48px}
+.tools button.on{background:#fff;color:#10152b;border-color:#fff;box-shadow:0 0 14px #fff8}
+.pal.memo .sw{border-style:dashed;opacity:.85}
+.pal.memo .sw::after{content:'✏️';position:absolute;right:-6px;top:-8px;font-size:18px}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
 .over{position:fixed;inset:0;background:#05081acc;display:none;place-items:center;z-index:9;padding:16px}
 .over.on{display:grid}
@@ -63,14 +67,15 @@ h1{margin:0;font-size:20px;line-height:1.1}h1::after{content:' ▾';font-size:13
   <div class="mix"><span><i style="background:#ff4d4d"></i>+<i style="background:#ffd23f"></i>=<i style="background:#ff9a1f"></i></span><span><i style="background:#ffd23f"></i>+<i style="background:#3a8dff"></i>=<i style="background:#37d67a"></i></span><span><i style="background:#ff4d4d"></i>+<i style="background:#3a8dff"></i>=<i style="background:#b36bff"></i></span></div></header>
  <div class="boardwrap" id="wrap"><canvas id="cv"></canvas><div class="msg" id="msg"></div></div>
  <div class="pal" id="pal"></div>
- <div class="tools"><button id="undo">↩ 戻す</button><button id="check">🔍 チェック</button><button id="help">？ ルール</button><button id="reset">↻ 消す</button></div>
+ <div class="tools"><button id="memo">✏️ メモ</button><button id="undo">↩ 戻す</button><button id="check">🔍 チェック</button><button id="help">？</button><button id="reset">↻ 消す</button></div>
 </div>
 <canvas id="fx"></canvas>
 <div class="over" id="rules"><div class="card"><h2>いろまぜライトのルール</h2><div class="rules"><ol>
  <li>縦の列にも横の列にも、<b style="color:#ff6b6b">赤</b>・<b style="color:#ffd23f">黄</b>・<b style="color:#5aa2ff">青</b>のガラスが<b>1枚ずつ</b>入ります。残りのマスは空きです。</li>
  <li>まわりのランプは、その方向から光を入れたとき<b>最初に当たる2枚</b>のガラスがまざった色です。</li>
  <li>まざり方：赤＋黄＝<b style="color:#ff9a1f">だいだい</b>、黄＋青＝<b style="color:#37d67a">みどり</b>、赤＋青＝<b style="color:#b36bff">むらさき</b>。</li>
- <li>ランプが消えているところはヒントなし。点のついたガラスは最初から置いてあります。</li></ol>
+ <li>ランプが消えているところはヒントなし。点のついたガラスは最初から置いてあります。</li>
+ <li>「✏️ メモ」をオンにすると、マスの左上に色の候補を書きこめます（マスを長押しでも書きこめます）。ガラスを置くと、同じ列の候補から自動で消えます。</li></ol>
  <div class="demo">例：ランプ<b style="background:#ff9a1f"></b>なら、最初の2枚は <b style="background:#ffd23f"></b><b style="background:#ff4d4d"></b> か <b style="background:#ff4d4d"></b><b style="background:#ffd23f"></b></div>
  <p style="font-size:13px;opacity:.8">左と右のランプを組み合わせると、まん中のガラスの色がわかることも！</p></div>
  <button class="big" id="rok">はじめる</button></div></div>
@@ -87,9 +92,9 @@ const SV={cur:0,max:0,done:{},star:{},prog:{},seen:0};
 try{const j=JSON.parse(localStorage.getItem('iromaze_save')||'null');if(j)Object.assign(SV,j)}catch(e){}
 const save=()=>{try{localStorage.setItem('iromaze_save',JSON.stringify(SV))}catch(e){}};
 /* ---------- 状態 ---------- */
-let N,sol,cells,given,clues,sel=1,hist=[],cleared=false,usedCheck=false,okLine={},badLine={},beams=[],t0=0;
+let memoMode=false,memo,N,sol,cells,given,clues,sel=1,hist=[],cleared=false,usedCheck=false,okLine={},badLine={},beams=[],t0=0;
 function load(i){SV.cur=i;SV.max=Math.max(SV.max,i);save();const s=ST[i];N=s.n;sol=s.s.map(r=>[...r].map(Number));clues=s.c;given=new Set((s.g||[]).map(([x,y])=>y*N+x));
- const pr=SV.prog[i];cells=pr&&pr.length===N*N?Int8Array.from(pr):new Int8Array(N*N);for(const k of given)cells[k]=sol[k/N|0][k%N];
+ const pr=SV.prog[i],pc=pr&&(Array.isArray(pr)?pr:pr.c),pm=pr&&!Array.isArray(pr)?pr.m:null;cells=pc&&pc.length===N*N?Int8Array.from(pc):new Int8Array(N*N);memo=pm&&pm.length===N*N?Uint8Array.from(pm):new Uint8Array(N*N);for(const k of given)cells[k]=sol[k/N|0][k%N];
  hist=[];cleared=false;usedCheck=false;beams=[];evalLines(true);
  $('title').textContent=`ステージ${i+1}`;$('sub').textContent=`${N}×${N}・ヒント${Object.keys(clues).length}個${SV.done[i]?'・クリア済み':''}`;buildPal();layout();draw()}
 /* ---------- 線の判定 ---------- */
@@ -126,7 +131,10 @@ function paint(){const now=performance.now();cx.setTransform(dpr,0,0,dpr,0,0);cx
    const lit=Object.keys(okLine).some(key=>{const f=line(key[0],+key.slice(1)).filter(q=>cells[q]>0);return f[0]===k||f[1]===k});
    glass(px,py,s,v,lit?18+6*Math.sin(now/160):cleared?24:0);if(given.has(k)){cx.fillStyle='#fff';cx.beginPath();cx.arc(px,py,S*.06,0,7);cx.fill()}
    const bad=checkT>now&&v!==sol[y][x];if(bad){cx.strokeStyle=`rgba(255,60,60,${.5+.5*Math.sin(now/80)})`;cx.lineWidth=4;cx.strokeRect(ox+x*S+3,oy+y*S+3,S-6,S-6)}}
-  else if(v<0){cx.fillStyle='#ffffff30';cx.beginPath();cx.arc(px,py,S*.07,0,7);cx.fill()}}
+  else if(v<0){cx.fillStyle='#ffffff30';cx.beginPath();cx.arc(px,py,S*.07,0,7);cx.fill()}
+  if(v<=0&&memo[k]&&!cleared){const m=memo[k],q=Math.max(6,S*.17),gx=ox+x*S+S*.09,gy=oy+y*S+S*.09;let n=0;
+   for(const c of[1,2,4]){if(m&c){cx.fillStyle=COL[c];cx.beginPath();cx.roundRect?cx.roundRect(gx+n*(q+2),gy,q,q,q*.25):cx.rect(gx+n*(q+2),gy,q,q);cx.fill();cx.strokeStyle='#ffffffaa';cx.lineWidth=1;cx.stroke()}n++}
+   if(m&8){cx.strokeStyle='#ffffffaa';cx.lineWidth=1.5;cx.beginPath();cx.arc(gx+q/2,gy+q*1.9,q*.38,0,7);cx.stroke()}}}
  // 同じ色が2枚ある列を赤く
  for(const key in badLine){const side=key[0];if(side!=='L'&&side!=='T')continue;const i=+key.slice(1);const ks=line(side,i),cs=ks.map(k=>cells[k]).filter(v=>v>0);if(cs.length===new Set(cs).size)continue;
   cx.fillStyle=`rgba(255,60,60,${.12+.08*Math.sin(now/120)})`;if(side==='L')cx.fillRect(ox,oy+i*S,N*S,S);else cx.fillRect(ox+i*S,oy,S,N*S)}
@@ -142,14 +150,27 @@ function paint(){const now=performance.now();cx.setTransform(dpr,0,0,dpr,0,0);cx
 function buildPal(){$('pal').innerHTML=[1,2,4].map(v=>`<button class="sw${sel===v?' on':''}" data-v="${v}" style="background:${COL[v]};--g:${COL[v]}" aria-label="${NAME[v]}のガラス"></button>`).join('')+`<button class="sw x${sel===-1?' on':''}" data-v="-1" aria-label="空きマスの印">・</button>`;
  $('pal').querySelectorAll('.sw').forEach(b=>b.onclick=()=>{sel=+b.dataset.v;buildPal()})}
 /* ---------- 入力 ---------- */
+const snap=()=>{hist.push({c:Int8Array.from(cells),m:Uint8Array.from(memo)});if(hist.length>200)hist.shift()};
+function toggleMemo(k){if(cells[k]>0){say('ガラスが置いてあるマスにはメモできません');return}const bit=sel===-1?8:sel;snap();memo[k]^=bit;snd(memo[k]&bit?700:500,.03,'triangle',.08);try{navigator.vibrate&&navigator.vibrate(5)}catch(_){}after()}
+function place(k){const nv=cells[k]===sel?0:sel;snap();cells[k]=nv;
+ if(nv>0){tapPop.set(k,performance.now());snd(nv===1?392:nv===2?494:587,.05);const x=k%N,y=k/N|0;memo[k]=0;for(let t=0;t<N;t++){memo[y*N+t]&=~nv;memo[t*N+x]&=~nv}}else snd(260,.03);
+ try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}after()}
+let press=null;
 cv.addEventListener('pointerdown',e=>{if(cleared)return;const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left-ox)/S),y=Math.floor((e.clientY-r.top-oy)/S);if(x<0||y<0||x>=N||y>=N)return;
- const k=y*N+x;if(given.has(k)){say('このガラスは最初から置いてあります');return}const nv=cells[k]===sel?0:sel;hist.push([k,cells[k]]);cells[k]=nv;if(nv>0){tapPop.set(k,performance.now());snd(nv===1?392:nv===2?494:587,.05)}else snd(260,.03);
- try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}after()});
-function after(){evalLines();SV.prog[SV.cur]=Array.from(cells);save();checkWin();draw()}
-$('undo').onclick=()=>{const h=hist.pop();if(!h){say('これ以上戻せません');return}cells[h[0]]=h[1];evalLines(true);SV.prog[SV.cur]=Array.from(cells);save();draw()};
+ const k=y*N+x;if(given.has(k)){say('このガラスは最初から置いてあります');return}
+ if(memoMode){toggleMemo(k);return}
+ press={k,id:e.pointerId,t:setTimeout(()=>{if(press&&press.k===k){press.done=true;toggleMemo(k)}},420)}});
+const pend=e=>{if(!press||press.id!==e.pointerId)return;clearTimeout(press.t);const p=press;press=null;if(!p.done&&e.type==='pointerup')place(p.k)};
+cv.addEventListener('pointerup',pend);cv.addEventListener('pointercancel',pend);
+cv.addEventListener('pointermove',e=>{if(!press)return;const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left-ox)/S),y=Math.floor((e.clientY-r.top-oy)/S);if(y*N+x!==press.k){clearTimeout(press.t);press=null}});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+$('memo').onclick=()=>{memoMode=!memoMode;$('memo').classList.toggle('on',memoMode);$('pal').classList.toggle('memo',memoMode);say(memoMode?'メモ中：色を選んでマスをタップすると候補を書きこめます':'メモをオフにしました',1600)};
+const store=()=>{SV.prog[SV.cur]={c:Array.from(cells),m:Array.from(memo)};save()};
+function after(){evalLines();store();checkWin();draw()}
+$('undo').onclick=()=>{const h=hist.pop();if(!h){say('これ以上戻せません');return}cells=h.c;memo=h.m;evalLines(true);store();draw()};
 $('check').onclick=()=>{usedCheck=true;let w=0;for(let k=0;k<N*N;k++)if(cells[k]>0&&cells[k]!==sol[k/N|0][k%N])w++;if(w){checkT=performance.now()+2200;say(`まちがったガラスが ${w}枚 あります（★はつきません）`)}else say('ここまで全部あってます！（★はつきません）');draw()};
 let rArm=0;$('reset').onclick=()=>{const b=$('reset');if(!b.dataset.arm){b.dataset.arm=1;b.textContent='もう一度';clearTimeout(rArm);rArm=setTimeout(()=>{delete b.dataset.arm;b.textContent='↻ 消す'},2500);return}
- delete b.dataset.arm;b.textContent='↻ 消す';for(let k=0;k<N*N;k++)if(!given.has(k))cells[k]=0;hist=[];evalLines(true);SV.prog[SV.cur]=Array.from(cells);save();draw()};
+ delete b.dataset.arm;b.textContent='↻ 消す';snap();for(let k=0;k<N*N;k++){if(!given.has(k))cells[k]=0;memo[k]=0}evalLines(true);store();draw()};
 $('help').onclick=()=>$('rules').classList.add('on');$('rok').onclick=()=>{$('rules').classList.remove('on');SV.seen=1;save()};
 let mT=0;function say(t,ms=2000){const m=$('msg');m.textContent=t;m.style.opacity=1;clearTimeout(mT);mT=setTimeout(()=>m.style.opacity=0,ms)}
 /* ---------- 音 ---------- */
